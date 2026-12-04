@@ -134,7 +134,23 @@ function filaFondo(f, v) {
 
 function vacio(caja, texto) { caja.append(el("p", "vacio", texto)); }
 
+/* Fuentes oficiales caídas o con un dato esperado que no apareció: se avisa arriba para que alguien las revise. */
+function pintarAlertaFuentes() {
+  const oficiales = R.fuentes.filter((f) => f.categoria === "Oficial");
+  const caidas = oficiales.filter((f) => !f.ok), revisar = oficiales.filter((f) => f.ok && f.aviso);
+  const p = document.getElementById("alerta-fuentes"); p.textContent = "";
+  if (!caidas.length && !revisar.length) { p.hidden = true; return; }
+  const partes = [];
+  if (revisar.length) partes.push(`${plural(revisar.length, "fuente oficial cambió", "fuentes oficiales cambiaron")} o no publicó el dato esperado (${revisar.map((f) => f.fuente).join(", ")})`);
+  if (caidas.length) partes.push(`${plural(caidas.length, "no respondió", "no respondieron")} (${caidas.map((f) => f.fuente).join(", ")})`);
+  const b = el("button", "link", "Ver el detalle en Cómo funciona"); b.type = "button";
+  b.addEventListener("click", () => mostrar("metodo", false));
+  p.append(`Revisar: ${partes.join("; ")}. `, b);
+  p.hidden = false;
+}
+
 function pintarSemana() {
+  pintarAlertaFuentes();
   const e = R.embudo || {}, conv = R.convocatorias;
   const afines = conv.filter(afinVigente).sort((a, b) => b.afinidad - a.afinidad);
   const h = document.getElementById("titular"); h.textContent = "";
@@ -339,8 +355,10 @@ function pintarMetodo() {
   const tf = document.getElementById("fuentes"); tf.textContent = "";
   R.fuentes.forEach((f) => {
     const row = el("div", "fuente");
-    row.append(el("span", "punto" + (f.ok ? "" : " error")), el("span", null, `${f.fuente} (${f.categoria === "Oficial" ? "oficial" : "agregador"})`),
-      el("span", "cant", f.ok ? plural(f.items ?? 0, "ítem", "ítems") : "No respondió"));
+    row.append(el("span", "punto" + (!f.ok ? " error" : f.aviso ? " aviso" : "")),
+      el("span", null, `${f.fuente} (${f.categoria === "Oficial" ? "oficial" : "agregador"})`),
+      el("span", "cant", !f.ok ? "No respondió" : f.aviso ? "Revisar" : plural(f.items ?? 0, "ítem", "ítems")));
+    if (f.aviso) row.append(el("span", "texto-aviso", f.aviso));
     tf.append(row);
   });
   document.getElementById("fuera").textContent =

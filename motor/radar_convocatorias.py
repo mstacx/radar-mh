@@ -384,7 +384,8 @@ def main():
         print(f"Web actualizada: {args.web} ({len(acumulado)} señales y pistas vigentes en historial)")
 
     for s in estado:
-        print(("OK " if s["ok"] else "ERR"), f"[{s['categoria']}]", s["fuente"], s.get("detalle", s.get("items", s.get("error"))))
+        print(("OK " if s["ok"] and not s.get("aviso") else "REV" if s["ok"] else "ERR"), f"[{s['categoria']}]", s["fuente"],
+              s.get("aviso") or s.get("detalle", s.get("items", s.get("error"))))
     print(f"\nConvocatorias oficiales: {len(convocatorias)} · elegibles para MH: "
           f"{sum(1 for c in convocatorias if c['componentes']['elegibilidad']['puntos'] > 0)}")
     for c in convocatorias:

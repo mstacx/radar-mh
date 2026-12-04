@@ -173,7 +173,9 @@ FCIL_URL = "https://www.international.gc.ca/world-monde/funding-financement/cfli
 def canada_fcil(hoy):
     _, t = leer(FCIL_URL)
     i = t.find("Call per country")
-    tabla = t[i: i + 8000] if i >= 0 else ""
+    if i < 0:
+        return [], "Sin tabla: la página no trae la sección «Call per country»"
+    tabla = t[i: i + 8000]
     m = re.search(r"\bPer[uú]\b\s+(Open|Closed|closed|open)\s+(\d{4}-\d{2}-\d{2})", tabla)
     if not m:
         return [], "Perú no figura en la tabla oficial de convocatorias por país (sin FCIL para Perú este ciclo)"
@@ -380,6 +382,30 @@ DESCARTADAS = [
 ]
 
 
+def _sin(campo, items):
+    return not items or not any(c.get(campo) for c in items)
+
+
+# Qué debe encontrar cada lector cuando la página responde. Si falta, la fuente queda en ámbar («Revisar»):
+# la página pudo cambiar su texto o el ciclo aún no se publica. Sin esto, un cambio de redacción pasaba inadvertido.
+VERIFICACIONES = {
+    "Unión Europea · Funding & Tenders (API)": lambda items, d: (
+        "no trajo ningún llamado EuropeAid vigente (suele traer más de diez)" if not items else None),
+    "Canadá · FCIL (tabla por país)": lambda items, d: (
+        "no se encontró la tabla de convocatorias por país («Call per country»)" if d.startswith("Sin tabla") else None),
+    "Australia · Direct Aid Program": lambda items, d: (
+        "no se encontró la fecha de cierre («DEADLINE: …»)" if _sin("deadline", items) else None),
+    "República Checa · Proyectos a pequeña escala": lambda items, d: (
+        "no se encontró el enlace a la convocatoria del año" if not items
+        else "no se encontró la fecha límite («fecha límite para las propuestas es el …»)" if _sin("deadline", items) else None),
+    "Inter-American Foundation": lambda items, d: (
+        "no se encontró la frase que confirma la ventanilla abierta («accept grant proposals 365 days»)"
+        if not items or items[0]["estado"] != "Abierta (ventanilla continua)" else None),
+    "Tinker Foundation": lambda items, d: (
+        "no se encontró la fecha de apertura del ciclo («Cycle Opens …»)" if _sin("apertura", items) and _sin("deadline", items) else None),
+}
+
+
 RECOLECTORES = [
     ("Unión Europea · Funding & Tenders (API)", "Multilateral", eu_europeaid),
     ("Canadá · FCIL (tabla por país)", "Cooperación bilateral", canada_fcil),
@@ -402,7 +428,11 @@ def recolectar(hoy=None):
                 c.setdefault("verificado_el", hoy.isoformat())
                 c["fuente_nombre"] = nombre
             convocatorias += items
-            estados.append({"fuente": nombre, "tipo": tipo, "categoria": "Oficial", "ok": True, "items": len(items), "detalle": detalle})
+            e = {"fuente": nombre, "tipo": tipo, "categoria": "Oficial", "ok": True, "items": len(items), "detalle": detalle}
+            falta = VERIFICACIONES.get(nombre, lambda *_: None)(items, detalle)
+            if falta:
+                e["aviso"] = f"La página respondió, pero {falta}. Puede que haya cambiado su texto o que el ciclo aún no se publique: revisarla a mano."
+            estados.append(e)
         except Exception as e:
             estados.append({"fuente": nombre, "tipo": tipo, "categoria": "Oficial", "ok": False, "error": str(e)[:200]})
     orden = {"Abierta": 0, "Abierta (ventanilla continua)": 1, "Próxima": 2, "Sin confirmar": 3, "Cerrada": 4}
@@ -413,7 +443,8 @@ def recolectar(hoy=None):
 if __name__ == "__main__":
     cs, es = recolectar()
     for e in es:
-        print("OK " if e["ok"] else "ERR", e["fuente"], "·", e.get("detalle", e.get("error")))
+        print("OK " if e["ok"] and not e.get("aviso") else "REV" if e["ok"] else "ERR", e["fuente"], "·",
+              e.get("aviso") or e.get("detalle", e.get("error")))
     print()
     for c in cs:
         print(f"[{c['afinidad']:>3} {c['nivel']:<5}] {c['estado']:<30} {c['deadline'] or c['apertura'] or '':<10} {c['nombre'][:70]}")
