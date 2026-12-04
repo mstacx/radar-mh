@@ -331,9 +331,9 @@ function pintarMetodo() {
   CRITERIOS.forEach(([, nombre, max, pregunta]) => {
     const d = el("div", "criterio"); d.append(el("b", null, nombre), el("span", "pts", `${max} pts`), el("span", null, pregunta)); cr.append(d);
   });
-  const u = R.umbrales || { alta: 55, media: 35 };
+  // Umbrales de afinidad de las convocatorias (fuentes_oficiales.afinidad). R.umbrales es otro score: el de pistas y señales.
   const fin = el("div", "criterio"); fin.append(el("b", null, "Lectura"), el("span", "pts", "100"),
-    el("span", null, `Alta desde ${u.alta}, media desde ${u.media}. Si la elegibilidad es 0, la afinidad queda en 15 como máximo.`));
+    el("span", null, "Alta desde 70, media desde 45. Si la elegibilidad es 0, la afinidad queda en 15 como máximo."));
   cr.append(fin);
 
   const tf = document.getElementById("fuentes"); tf.textContent = "";
