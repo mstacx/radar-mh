@@ -235,9 +235,11 @@ main { max-width: var(--ancho); margin: 0 auto; padding: 0 24px 56px; }
   .pasos { grid-template-columns: 1fr 1fr; gap: 24px 0; }
   .pasos li:nth-child(2)::after { display: none; }
 }
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .barra-in { padding: 12px 16px 4px; flex-wrap: wrap; gap: 8px 12px; }
   .estado { flex-basis: 100%; text-align: left; margin: 0; font-size: 13px; }
+}
+@media (max-width: 560px) {
   main { padding: 0 16px 40px; }
   .vista { padding-top: 24px; }
   .embudo li { min-width: 0; width: 100% !important; grid-template-columns: 64px 1fr; padding: 12px 14px; }
