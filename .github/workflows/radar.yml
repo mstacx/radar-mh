@@ -1,10 +1,10 @@
-# GitHub Actions: corre el radar cada mañana, guarda el historial y publica la web en GitHub Pages.
+# GitHub Actions: corre el radar cada lunes, guarda el historial y publica la web en GitHub Pages.
 # Va en .github/workflows/radar.yml del repositorio que arma preparar_repo_radar.py.
-name: Radar MH diario
+name: Radar MH semanal
 
 on:
   schedule:
-    - cron: "0 11 * * *"   # 06:00 hora de Lima (UTC-5)
+    - cron: "0 11 * * 1"   # lunes 06:00 hora de Lima (UTC-5): llega antes de la revisión semanal del equipo
   workflow_dispatch:         # botón "Run workflow" para correrlo a mano
 
 permissions:
@@ -32,11 +32,14 @@ jobs:
       - name: Leer fuentes y puntuar
         run: python motor/radar_convocatorias.py --web web/data
 
+      - name: Exportar para Microsoft 365 (CSV para Listas y feed RSS para Power Automate)
+        run: python motor/exportar_listas.py web
+
       - name: Guardar datos del día
         run: |
           git config user.name "radar-mh-bot"
           git config user.email "radar-mh-bot@users.noreply.github.com"
-          git add web/data
+          git add web/data web/feed.xml
           git diff --cached --quiet || git commit -m "Radar: actualización $(date -u +%F)"
           git pull --rebase   # por si alguien subió cambios mientras corría el radar
           git push

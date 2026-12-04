@@ -315,6 +315,9 @@ def actualizar_historial(ruta: Path, nuevos: list, hoy: date) -> list:
     return list(vigentes.values())
 
 
+NOTA_ARRASTRE = re.compile(r"\s*\(Dato de la última lectura exitosa:[^)]*\)\.?")
+
+
 def main():
     from fuentes_oficiales import CRITERIOS, DESCARTADAS, EVALUACION, recolectar
     ap = argparse.ArgumentParser()
@@ -357,8 +360,9 @@ def main():
         caidas = {e["fuente"] for e in estado if e.get("categoria") == "Oficial" and not e["ok"]}
         if caidas and previo.exists():
             anteriores = json.loads(previo.read_text(encoding="utf-8")).get("convocatorias", [])
-            arrastre = [{**c, "notas": (c.get("notas", "") + f" (Dato de la última lectura exitosa: {c.get('verificado_el')}; "
-                                        "la fuente no respondió hoy).").strip()}
+            # La nota se reemplaza (no se acumula): si la fuente sigue caída varios días, se repetía una vez por día.
+            arrastre = [{**c, "notas": (NOTA_ARRASTRE.sub("", c.get("notas", "")).strip() + f" (Dato de la última lectura exitosa: "
+                                        f"{c.get('verificado_el')}; la fuente no respondió en esta lectura).").strip()}
                         for c in anteriores if c.get("fuente_nombre") in caidas]
             convocatorias += arrastre
             print(f"Fuentes caídas hoy: {sorted(caidas)} -> se conservan {len(arrastre)} convocatorias de la última lectura")

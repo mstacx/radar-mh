@@ -1,41 +1,50 @@
-# Radar de oportunidades: Misión Huascarán
+# Radar de fondos: Misión Huascarán
 
-Esta web se **actualiza sola cada día** con convocatorias y señales reales de financiamiento, puntuadas por afinidad con MH (educación, nutrición y salud en Áncash). No contiene datos internos de MH: el pipeline, los contactos y los convenios viven en el MH Fundraising Hub (Excel interno).
+Cada lunes revisa fuentes oficiales de financiamiento y el calendario de fondos recurrentes, y deja pasar solo lo que Misión Huascarán (educación, nutrición y salud en Áncash) puede postular. No contiene datos internos de MH: el pipeline, los aliados y los convenios viven en el Microsoft 365 de MH.
+
+Web: https://mstacx.github.io/radar-mh/
+
+## Qué muestra
+| Vista | Para qué |
+|---|---|
+| Esta semana | El embudo de la lectura (leídas → oficiales → MH puede postular → afines y vigentes), lo que hay que decidir, lo que abre en 90 días y lo que cerró sin postular |
+| Convocatorias | Solo fuentes oficiales, con la afinidad desglosada en 5 criterios. Lo que no admite ONG peruanas queda aparte, con el motivo |
+| Calendario de fondos | Ventanas de postulación de los próximos 12 meses (incluye los fondos de EE. UU. que MH priorizó) |
+| Cómo funciona | Método, fuentes de la lectura y enlaces para conectar con Microsoft 365 |
 
 ## Cómo funciona
 ```
-06:00 Lima ─ GitHub Actions ─► motor/radar_convocatorias.py
-                                 ├─ 6 RSS (fundsforNGOs, Opportunity Desk, PROCIENCIA, ProActivo)
-                                 ├─ 6 búsquedas curadas en Google News (español e inglés)
-                                 └─ API de la UE (llamados EuropeAid a la sociedad civil)
-                               ► score de afinidad 0-100 (misma fórmula que el Hub)
-                               ► web/data/radar.json (+ historial acumulado)
-                               ► publica web/ en GitHub Pages
+Lunes 06:00 Lima ─ GitHub Actions
+  ├─ motor/radar_convocatorias.py   7 fuentes oficiales (UE, DAP Australia, República Checa, FCIL Canadá, IAF, Tinker, APC Japón)
+  │                                 + agregadores y noticias (quedan fuera de la vista: no son convocatorias verificables)
+  │                                 → afinidad MH 0-100 en 5 criterios → web/data/radar.json
+  ├─ motor/exportar_listas.py       → web/data/convocatorias.csv y fondos.csv (columnas de las Listas de SharePoint)
+  │                                 → web/feed.xml (solo lo afín, para Power Automate)
+  └─ publica web/ en GitHub Pages
 ```
 
-## Puesta en marcha (una sola vez, ~15 minutos, costo S/ 0)
-1. Crea una cuenta en GitHub (o usa la de 180DC o la de MH) y un repositorio **público** nuevo, p. ej. `radar-mh`.
-   GitHub Pages es gratis en repositorios públicos. El contenido es solo información pública de convocatorias.
-2. En tu PC, arma la carpeta del repositorio:
-   ```
-   python 4-salidas/scripts/preparar_repo_radar.py
-   ```
-   Se crea `4-salidas/radar_repo/` con `motor/`, `web/`, `.github/workflows/radar.yml` y este README.
-3. Sube esa carpeta al repositorio (con GitHub Desktop: *Add existing repository* → *Publish*; o con `git push`).
-4. En GitHub, ve a **Settings › Pages › Build and deployment › Source: GitHub Actions**.
-5. Ve a **Actions › Radar MH diario › Run workflow** para la primera corrida. Al terminar, la web queda en
-   `https://<usuario>.github.io/radar-mh/`. Desde ese momento corre sola todos los días.
+## Conectar con Microsoft 365 (sin programar)
+| Quiero… | Cómo |
+|---|---|
+| Crear la lista «Convocatorias» | Microsoft Lists › Nueva lista › Desde CSV › `https://mstacx.github.io/radar-mh/data/convocatorias.csv` |
+| Crear la lista «Fondos recurrentes» | Igual, con `data/fondos.csv` |
+| Que lo afín llegue solo a la lista | Power Automate › Flujo automatizado › desencadenador RSS «Cuando se publica un elemento de fuente» con `https://mstacx.github.io/radar-mh/feed.xml` › acción SharePoint «Crear elemento» en «Convocatorias». Ambos conectores son estándar (sin licencia premium) |
 
 ## Mantenimiento
 | Quiero… | Dónde |
 |---|---|
-| Agregar o quitar una fuente o una búsqueda de Google News | `motor/radar_convocatorias.py` › `FUENTES` |
-| Cambiar palabras clave o pesos del score | `motor/radar_convocatorias.py` › `KEYWORDS` (y lo mismo en la hoja Parametros del Hub) |
-| Actualizar el calendario de fondos recurrentes | `motor/fondos_recurrentes.py` |
-| Ver si una fuente falló | Pestaña **Fuentes y método** de la web, o el historial de **Actions** |
+| Agregar o actualizar un fondo del calendario | `motor/fondos_recurrentes.py` |
+| Agregar una fuente oficial | `motor/fuentes_oficiales.py` |
+| Cambiar palabras clave o pesos | `motor/radar_convocatorias.py` › `KEYWORDS` |
+| Correr el radar fuera del lunes | **Actions › Radar MH semanal › Run workflow** |
+| Ver si una fuente falló | Pestaña **Cómo funciona** de la web (punto rojo), o el historial de **Actions** |
 
-Si una fuente falla (sitio caído, bloqueo), el radar sigue con las demás y la web lo muestra en rojo.
-GitHub desactiva los workflows programados después de 60 días sin actividad en el repositorio. Si pasa, basta con presionar *Enable workflow* en **Actions**.
+Si una fuente falla, el radar sigue con las demás y conserva la última lectura exitosa de esa fuente, con una nota.
+GitHub desactiva los flujos programados después de 60 días sin actividad en el repositorio. Si pasa, basta con presionar *Enable workflow* en **Actions**.
 
-## Alternativa sin GitHub
-Correr `python radar_convocatorias.py --web ../radar_web/data` en cualquier PC y abrir la carpeta `radar_web` con un servidor local (`python -m http.server --directory radar_web`). Funciona igual, pero solo se actualiza cuando alguien lo ejecuta.
+## Correrlo en una PC
+```
+python motor/radar_convocatorias.py --web web/data
+python motor/exportar_listas.py web
+python -m http.server --directory web
+```

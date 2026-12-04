@@ -4,127 +4,118 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Radar MH</title>
-  <meta name="description" content="Radar de Misión Huascarán: convocatorias de financiamiento verificadas en fuentes oficiales y señales del ecosistema de desarrollo, actualizadas a diario.">
+  <meta name="description" content="Radar de fondos de Misión Huascarán: cada lunes revisa fuentes oficiales y el calendario de fondos, y deja pasar solo lo que MH puede postular.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="alternate" type="application/rss+xml" title="Radar MH: lo que MH puede postular" href="feed.xml">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
-  <header class="cabecera">
-    <div class="cabecera-in">
+  <header class="barra">
+    <div class="barra-in">
       <a class="marca" href="https://misionhuascaran.org.pe/" target="_blank" rel="noopener noreferrer" aria-label="Misión Huascarán (sitio oficial)">
-        <img src="img/logo_mh.svg" alt="Misión Huascarán" width="118" height="48">
+        <img src="img/logo_mh_azul.svg" alt="Misión Huascarán" width="104" height="42">
       </a>
-      <div class="titulo">
-        <h1>Radar de oportunidades</h1>
-        <p>Convocatorias verificadas y señales del ecosistema para la educación, la nutrición y la salud en Áncash</p>
-      </div>
-      <p id="estado" class="estado" role="status">Cargando datos…</p>
+      <span class="producto">Radar de fondos</span>
+      <p id="estado" class="estado" role="status">Cargando la lectura…</p>
     </div>
-    <nav class="tabs" role="tablist" aria-label="Secciones del Radar">
-      <button role="tab" data-vista="resumen" aria-selected="true">Resumen</button>
-      <button role="tab" data-vista="convocatorias">Convocatorias <span class="n" id="n-conv"></span></button>
-      <button role="tab" data-vista="senales">Señales <span class="n" id="n-sen"></span></button>
-      <button role="tab" data-vista="calendario">Calendario de fondos</button>
-      <button role="tab" data-vista="metodo">Fuentes y método</button>
+    <nav class="tabs" role="tablist" aria-label="Secciones del radar">
+      <button role="tab" id="tab-semana" aria-controls="v-semana" data-vista="semana" aria-selected="true">Esta semana</button>
+      <button role="tab" id="tab-convocatorias" aria-controls="v-convocatorias" data-vista="convocatorias" aria-selected="false" tabindex="-1">Convocatorias</button>
+      <button role="tab" id="tab-calendario" aria-controls="v-calendario" data-vista="calendario" aria-selected="false" tabindex="-1">Calendario de fondos</button>
+      <button role="tab" id="tab-metodo" aria-controls="v-metodo" data-vista="metodo" aria-selected="false" tabindex="-1">Cómo funciona</button>
     </nav>
   </header>
 
   <main>
-    <!-- RESUMEN -->
-    <section id="v-resumen" class="vista" aria-labelledby="t-resumen">
-      <h2 id="t-resumen" class="oculto">Resumen</h2>
-      <div class="kpis" id="kpis"></div>
-      <div class="panel accion" id="accion"></div>
-      <div class="dos">
-        <div class="panel">
-          <div class="panel-cab"><h3>Convocatorias con mayor afinidad para MH</h3><button class="link" data-ir="convocatorias">Ver todas →</button></div>
-          <div id="top-conv" class="lista-compacta"></div>
-        </div>
-        <div class="panel">
-          <div class="panel-cab"><h3>Señales destacadas</h3><button class="link" data-ir="senales">Ver todas →</button></div>
-          <div id="top-sen" class="lista-compacta"></div>
-        </div>
+    <!-- ESTA SEMANA -->
+    <section id="v-semana" class="vista" role="tabpanel" aria-labelledby="tab-semana">
+      <div class="hero">
+        <h1 id="titular">Leyendo las fuentes…</h1>
+        <p id="bajada" class="bajada"></p>
       </div>
+      <ol class="embudo" id="embudo" aria-label="Cómo filtra el radar"></ol>
+
+      <div class="columnas">
+        <section class="bloque" aria-labelledby="t-decidir">
+          <h2 id="t-decidir">Para decidir esta semana</h2>
+          <p class="nota">Convocatorias oficiales abiertas o por abrir donde MH es elegible y la afinidad es media o alta.</p>
+          <div id="decidir" class="filas"></div>
+        </section>
+        <section class="bloque" aria-labelledby="t-abre">
+          <h2 id="t-abre">Abre en los próximos 90 días</h2>
+          <p class="nota">Del calendario de fondos recurrentes. Conviene preparar la postulación antes de que abra.</p>
+          <div id="abre" class="filas"></div>
+        </section>
+      </div>
+
+      <section class="bloque aviso" aria-labelledby="t-pasaron" id="bloque-pasaron">
+        <h2 id="t-pasaron">Cerraron sin que MH postulara</h2>
+        <p class="nota">Eran afines y MH era elegible. Ya están en el calendario para el próximo ciclo.</p>
+        <div id="pasaron" class="filas"></div>
+      </section>
     </section>
 
     <!-- CONVOCATORIAS -->
-    <section id="v-convocatorias" class="vista" hidden aria-labelledby="t-conv">
-      <div class="intro intro-conv">
-        <div>
-          <h2 id="t-conv">Convocatorias de financiamiento</h2>
-          <p>Solo oportunidades publicadas por la entidad que financia, con condiciones consultables. La <b>afinidad con MH (0-100)</b> pondera temática, geografía, <b>elegibilidad real de una ONG peruana</b>, encaje institucional y condiciones financieras.</p>
-        </div>
-        <span class="sello">Fuente oficial verificada</span>
+    <section id="v-convocatorias" class="vista" role="tabpanel" aria-labelledby="tab-convocatorias" hidden>
+      <div class="encabezado-vista">
+        <h2>Convocatorias de fuentes oficiales</h2>
+        <p>Solo lo que publica la entidad que financia. La afinidad (0 a 100) suma cinco criterios; si MH no puede postular, queda en 15 como máximo.</p>
       </div>
-      <div class="filtros" id="f-conv"></div>
-      <div class="tarjetas" id="lista-conv"></div>
-      <details class="pistas" id="bloque-pistas">
-        <summary><span>Pistas por verificar</span> <span class="n" id="n-pistas"></span>
-          <small>Publicadas por agregadores. No son convocatorias hasta confirmarlas en la fuente oficial.</small></summary>
-        <div id="lista-pistas" class="lista-pistas"></div>
+      <h3 class="subtitulo">MH puede postular <span id="n-post" class="cuenta"></span></h3>
+      <div id="lista-post" class="filas"></div>
+      <details class="descartes" id="descartes">
+        <summary>No aplican a MH <span id="n-desc" class="cuenta"></span></summary>
+        <div id="lista-desc" class="filas compactas"></div>
       </details>
     </section>
 
-    <!-- SEÑALES -->
-    <section id="v-senales" class="vista" hidden aria-labelledby="t-sen">
-      <div class="intro intro-sen">
-        <div>
-          <h2 id="t-sen">Señales del ecosistema</h2>
-          <p>Noticias, iniciativas empresariales, filantropía, política pública y tendencias que pueden anticipar alianzas o recursos. <b>No ofrecen financiamiento directo</b>: cada una explica por qué importa a MH y qué hacer con ella.</p>
-        </div>
-        <span class="sello sello-sen">Inteligencia estratégica</span>
-      </div>
-      <div class="filtros" id="f-sen"></div>
-      <div class="tarjetas" id="lista-sen"></div>
-    </section>
-
     <!-- CALENDARIO -->
-    <section id="v-calendario" class="vista" hidden aria-labelledby="t-cal">
-      <div class="intro">
-        <div>
-          <h2 id="t-cal">Calendario de fondos recurrentes</h2>
-          <p>Fondos que abren cada año o reciben postulaciones de forma continua. Se avisa con <b>90 días</b> de anticipación, porque preparar una buena postulación toma tiempo.</p>
-        </div>
+    <section id="v-calendario" class="vista" role="tabpanel" aria-labelledby="tab-calendario" hidden>
+      <div class="encabezado-vista">
+        <h2>Calendario de fondos</h2>
+        <p>Fondos que abren cada año en fechas parecidas. Las fechas de 2027 se estiman con el último ciclo: confírmalas en el enlace oficial.</p>
       </div>
-      <div class="meses" id="meses" aria-label="Aperturas por mes"></div>
-      <div class="tarjetas" id="lista-fondos"></div>
+      <div class="filtros" id="f-programa" role="group" aria-label="Filtrar por programa"></div>
+      <div class="linea-tiempo" id="linea-tiempo"></div>
+      <p class="leyenda"><span class="ley ventana"></span>Ventana de postulación <span class="ley cierre"></span>Mes de cierre <span class="ley hoy"></span>Hoy</p>
+      <h3 class="subtitulo">Sin fecha fija <span id="n-continuos" class="cuenta"></span></h3>
+      <p class="nota">Reciben solicitudes todo el año o su fecha está por confirmar.</p>
+      <div id="continuos" class="rejilla"></div>
     </section>
 
-    <!-- MÉTODO -->
-    <section id="v-metodo" class="vista" hidden aria-labelledby="t-met">
-      <div class="intro">
-        <div>
-          <h2 id="t-met">Fuentes y método</h2>
-          <p>Preferimos pocas fuentes oficiales con información estructurada antes que muchas de baja confiabilidad. Cada fuente se evaluó del 1 al 5 en siete criterios.</p>
-        </div>
+    <!-- CÓMO FUNCIONA -->
+    <section id="v-metodo" class="vista" role="tabpanel" aria-labelledby="tab-metodo" hidden>
+      <div class="encabezado-vista">
+        <h2>Cómo funciona</h2>
+        <p>Corre solo cada lunes a las 6:00 (hora de Lima). No guarda ni muestra datos internos de MH.</p>
       </div>
-      <div class="panel"><h3>Evaluación de fuentes</h3><div class="tabla-scroll"><table class="tabla" id="tabla-eval"></table></div></div>
-      <div class="dos">
-        <div class="panel"><h3>Estado de las fuentes hoy</h3><div class="tabla-scroll"><table class="tabla" id="tabla-estado"></table></div></div>
-        <div class="panel">
-          <h3>Cómo se calcula la afinidad con MH</h3>
-          <div id="modelo"></div>
-          <h3 class="mt">Reglas de clasificación</h3>
-          <ul class="reglas">
-            <li><b>Convocatoria:</b> entidad convocante identificada, condiciones consultables y fuente oficial. Nada más entra aquí.</li>
-            <li><b>Pista por verificar:</b> convocatoria vista en un agregador. Pasa a Convocatorias solo cuando se confirma en la fuente original.</li>
-            <li><b>Señal:</b> noticia o iniciativa relevante que no ofrece financiamiento al que se pueda postular. Una empresa con proyectos sociales <i>no</i> es una convocatoria.</li>
-            <li>Ningún dato se inventa: si el monto no está publicado, se indica «No especificado».</li>
-          </ul>
-          <h3 class="mt">Fuentes descartadas</h3>
-          <ul class="reglas" id="descartadas"></ul>
-        </div>
+      <ol class="pasos" id="pasos"></ol>
+
+      <section class="bloque" aria-labelledby="t-m365">
+        <h2 id="t-m365">Conectar con Microsoft 365</h2>
+        <p class="nota">Tres archivos que se actualizan con cada lectura. No hace falta programar.</p>
+        <div class="conexiones" id="conexiones"></div>
+      </section>
+
+      <div class="columnas">
+        <section class="bloque" aria-labelledby="t-afinidad">
+          <h2 id="t-afinidad">Cómo se calcula la afinidad</h2>
+          <div id="criterios" class="criterios"></div>
+        </section>
+        <section class="bloque" aria-labelledby="t-fuentes">
+          <h2 id="t-fuentes">Fuentes de esta lectura</h2>
+          <div id="fuentes" class="tabla-fuentes"></div>
+          <p class="nota" id="fuera"></p>
+        </section>
       </div>
     </section>
   </main>
 
   <footer class="pie">
-    <span>Radar · MH Fundraising Hub · 180 Degrees Consulting UP · Solo datos públicos: no contiene información interna de MH.</span>
-    <button id="exportar" class="btn btn-sec">Descargar CSV</button>
+    <p>Radar de fondos de Misión Huascarán. Lo construyó 180 Degrees Consulting UP con información pública. Ante cualquier duda, manda la página oficial de cada convocatoria.</p>
   </footer>
-
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
