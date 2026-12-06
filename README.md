@@ -32,7 +32,9 @@ Pesos, umbrales, temas de búsqueda y topes de costo están en un solo archivo: 
 - **Qué hace:** con las herramientas de búsqueda y lectura web de la API de Anthropic, Claude busca convocatorias para los temas
   de `parametros.toml`, salta las que el radar ya vigila, abre la página oficial de cada candidata y copia la frase que lo prueba.
   Después convierte su informe en hechos con formato fijo (JSON). **La afinidad no la decide Claude:** la calcula
-  `busqueda_abierta.py` con las mismas reglas y pesos del resto del radar.
+  `busqueda_abierta.py` con las mismas reglas y pesos del resto del radar. Si una candidata no se pudo confirmar en la página
+  del financiador (solo en directorios), su elegibilidad cuenta como no clara y su afinidad no pasa de `tope_sin_pagina_oficial`
+  (60 por defecto): queda como pista por verificar, por debajo de lo verificado.
 - **Cuándo corre:** solo en la lectura de los lunes, o a mano marcando la casilla «búsqueda abierta» en Run workflow.
 - **Cómo se activa:** guardar una clave de la API de Anthropic como el secreto `ANTHROPIC_API_KEY` del repositorio
   (Settings › Secrets and variables › Actions). Sin la clave, el paso se salta y el radar sigue igual.

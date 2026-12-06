@@ -107,9 +107,10 @@ def main(web: Path):
             items.append((f"{prefijo}{c['organizacion']}: {c['nombre']}", c["fuente"],
                           f"Afinidad {c['afinidad']}/100 ({c['nivel']}). Estado: {c['estado']}. Fecha: {fecha}. "
                           f"{c.get('justificacion') or ''}", f"conv-{c['id']}"))  # estable: si cambia el estado no se duplica en la lista
+    ya = {enlace for _, enlace, _, _ in items}  # un fondo que ya entró como convocatoria (misma página oficial) no se repite
     for f in fondos:
         ap = proxima_apertura(f.get("mes_apertura"), hoy)
-        if ap and 0 <= (ap - hoy).days <= EXPORTES["dias_abre_pronto_feed"]:
+        if ap and 0 <= (ap - hoy).days <= EXPORTES["dias_abre_pronto_feed"] and f["url"] not in ya:
             items.append((f"Abre pronto: {f['entidad']}: {f['fondo']}", f["url"],
                           f"Apertura típica: {ap:%m/%Y}. Monto: {f['monto']}. {f['ultima_convocatoria']}.",
                           f"fondo-{f['entidad']}-{f['fondo']}-{ap.isoformat()}"))

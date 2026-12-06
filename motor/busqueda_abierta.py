@@ -149,12 +149,15 @@ def puntuar(h, hoy):
     total = sum(v["puntos"] for v in componentes.values())
     if componentes["elegibilidad"]["puntos"] == 0:
         total = min(total, AFINIDAD["tope_no_elegible"])
+    if not h["es_pagina_oficial"]:  # sin la página del financiador es una pista: no compite con lo verificado
+        total = min(total, AFINIDAD["tope_sin_pagina_oficial"])
     ap, ci = fecha_valida(h["fecha_apertura"]), fecha_valida(h["fecha_cierre"])
     estado = ("Cerrada" if ci and ci < hoy else "Próxima" if ap and ap > hoy
               else "Abierta (ventanilla continua)" if h["recibe_todo_el_ano"] else "Abierta" if ci else "Sin confirmar")
     notas = [h["notas"]] if h["notas"] else []
     if not h["es_pagina_oficial"]:
-        notas.append("Solo se encontró en una fuente secundaria: confirmar en la web del financiador antes de postular.")
+        notas.append("Solo se encontró en una fuente secundaria: confirmar en la web del financiador antes de postular "
+                     f"(mientras tanto, su afinidad no pasa de {AFINIDAD['tope_sin_pagina_oficial']}).")
     etiquetas = {"tematica": "Temática", "geografia": "Geografía", "elegibilidad": "Elegibilidad",
                  "institucional": "Institucional", "financiera": "Financiera"}
     return {

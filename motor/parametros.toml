@@ -7,6 +7,9 @@
 pesos = { tematica = 30, geografia = 20, elegibilidad = 25, institucional = 15, financiera = 10 }
 # Si MH no puede postular (elegibilidad 0), la afinidad no pasa de este valor.
 tope_no_elegible = 15
+# Si un hallazgo de la búsqueda abierta no se confirmó en la página del financiador (solo en directorios),
+# la afinidad no pasa de este valor: es una pista por verificar, no una prioridad.
+tope_sin_pagina_oficial = 60
 # Desde qué puntaje una convocatoria es de afinidad alta o media.
 nivel_alta = 70
 nivel_media = 45

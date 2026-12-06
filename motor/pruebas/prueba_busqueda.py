@@ -64,7 +64,9 @@ assert segunda["messages"][-1]["role"] == "assistant" and segunda["container"] =
 hs, _ = b.extraer(f, informe)
 ficha = b.puntuar(hs[0], HOY)
 assert ficha["afinidad"] == 97 and ficha["nivel"] == "Alta" and ficha["estado"] == "Abierta"
-assert b.puntuar(dict(hs[0], es_pagina_oficial=False), HOY)["afinidad"] == 84, "sin página oficial la elegibilidad baja"
+sin_oficial = b.puntuar(dict(hs[0], es_pagina_oficial=False), HOY)
+assert sin_oficial["componentes"]["elegibilidad"]["puntos"] == 12, "sin página oficial la elegibilidad cuenta como no clara"
+assert sin_oficial["afinidad"] == 60 and sin_oficial["nivel"] == "Media", "sin página oficial la afinidad no pasa del tope"
 assert b.puntuar(dict(hs[0], ong_peruana_puede_postular="no"), HOY)["afinidad"] == 15, "tope si MH no es elegible"
 assert not b.combinar([], [ficha], {"fx.org"}, HOY), "lo que el radar ya vigila no se duplica"
 print("OK: pausa retomada, extracción, puntaje y deduplicación")

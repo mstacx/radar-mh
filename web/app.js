@@ -61,6 +61,13 @@ function siguientePaso(c) {
   return "Revisar la convocatoria oficial.";
 }
 
+/* Monto con la moneda delante de la primera cifra («USD 50,000 – 100,000 por año»). Si el texto ya trae la moneda, va tal cual. */
+function montoTexto(c) {
+  if (!c.monto || c.monto === "No especificado") return null;
+  if (!c.moneda || c.monto.includes(c.moneda) || /US\$|S\/|€|£/.test(c.monto)) return c.monto;
+  return /\d/.test(c.monto) ? c.monto.replace(/\d/, (d) => `${c.moneda} ${d}`) : `${c.monto} (${c.moneda})`;
+}
+
 /* Próxima ventana de un fondo recurrente: {inicio, fin, abierta} o null si no tiene mes. */
 function ventana(f) {
   if (!f.mes_apertura) return null;
@@ -109,7 +116,7 @@ function filaConv(c, conPaso = true) {
   if (c.origen === "Búsqueda abierta") org.append(el("span", "chip-origen", "Búsqueda abierta"));
   izq.append(org);
   const nom = el("div", "nom"); nom.append(enlace(c.nombre, c.fuente)); izq.append(nom);
-  const det = [c.monto && c.monto !== "No especificado" ? `${c.monto}${c.moneda ? " " + c.moneda : ""}` : null, c.pais].filter(Boolean).join(". ");
+  const det = [montoTexto(c), c.pais].filter(Boolean).join(". ");
   if (det) izq.append(el("div", "det", det + "."));
   if (c.notas) izq.append(el("div", "det", c.notas));
   if (conPaso) { const p = el("div", "paso"); p.append(el("b", null, "Siguiente paso: "), siguientePaso(c)); izq.append(p); }
@@ -191,12 +198,15 @@ function pintarSemana() {
   banda.hidden = !W.hallazgos.length;
 
   const dec = document.getElementById("decidir"); dec.textContent = "";
-  [...afines, ...webAfines.sort((a, b) => b.afinidad - a.afinidad)].forEach((c) => dec.append(filaConv(c)));
+  const decidir = [...afines, ...webAfines.sort((a, b) => b.afinidad - a.afinidad)];
+  decidir.forEach((c) => dec.append(filaConv(c)));
   if (!afines.length && !webAfines.length) vacio(dec, "Nada nuevo para decidir. Revisa el calendario: lo que viene se prepara con tiempo.");
 
   const abre = document.getElementById("abre"); abre.textContent = "";
+  // Un fondo que ya está arriba como convocatoria (misma página oficial) no se repite aquí.
+  const yaArriba = new Set(decidir.map((c) => c.fuente));
   const proximos = F.map((f) => [f, ventana(f)])
-    .filter(([, v]) => v && (v.abierta || (v.inicio - HOY) / 864e5 <= 90))
+    .filter(([f, v]) => v && !yaArriba.has(f.url) && (v.abierta || (v.inicio - HOY) / 864e5 <= 90))
     .sort((a, b) => a[1].inicio - b[1].inicio);
   proximos.forEach(([f, v]) => abre.append(filaFondo(f, v)));
   if (!proximos.length) vacio(abre, "Ningún fondo del calendario abre en los próximos 90 días.");
@@ -234,7 +244,7 @@ function tarjetaConv(c) {
   dato("Estado", c.estado);
   dato("Apertura", c.apertura && corta(fecha(c.apertura)));
   dato("Cierre", c.deadline && corta(fecha(c.deadline)));
-  dato("Monto", c.monto && `${c.monto}${c.moneda ? " " + c.moneda : ""}`);
+  dato("Monto", montoTexto(c));
   dato("Quién puede postular", c.elegibilidad);
   dato("Lo que dice la fuente", c.evidencia && `«${c.evidencia}»`);
   dato("Verificado el", c.verificado_el && corta(fecha(c.verificado_el)));
@@ -399,7 +409,7 @@ function pintarBusquedaInfo() {
     "y abre la página oficial de cada candidata para copiar la frase que prueba que existe. Claude solo extrae los hechos " +
     "(tema, país, quién puede postular, monto, fechas): la afinidad la calcula el radar con las mismas reglas de siempre.");
   p("Cada hallazgo se marca «Búsqueda abierta». Si solo apareció en una fuente secundaria, su elegibilidad cuenta como no confirmada " +
-    "hasta revisarla en la web del financiador.");
+    "y su afinidad no pasa de 60 hasta revisarla en la web del financiador: es una pista, no una prioridad.");
   if (W.estado === "ok") p(`Última búsqueda: ${W.detalle} Costo estimado: US$${W.costo_estimado_usd ?? "–"}.`);
   if (W.estado === "piloto") p("Hoy se muestra un piloto hecho por 180DC con Claude. La búsqueda automática se enciende al cargar la clave de la API de Anthropic.");
   if (W.estado === "desactivada" || W.estado === "piloto")
