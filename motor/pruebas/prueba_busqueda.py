@@ -1,0 +1,70 @@
+"""Prueba sin red: simula la API (con una pausa) para ejercitar investigar(), extraer() y puntuar().
+Uso: python motor/pruebas/prueba_busqueda.py"""
+import json
+import sys
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import busqueda_abierta as b  # noqa: E402
+
+HOY = date(2026, 12, 5)
+hechos = {"convocatorias": [{
+    "nombre": "Fondo X", "organizacion": "Fundación X", "url_oficial": "https://fx.org/peru", "es_pagina_oficial": True,
+    "pais_o_region": "Perú", "foco_geografico": "peru", "programas_mh": ["educacion", "nutricion"],
+    "ong_peruana_puede_postular": "si", "requisitos_exigentes": False, "escala_monto": "mediano",
+    "monto_texto": "US$20,000", "moneda": "USD", "fecha_apertura": "", "fecha_cierre": "2027-03-01",
+    "recibe_todo_el_ano": False, "quien_puede_postular": "ONG peruanas", "evidencia_textual": "We fund NGOs in Peru",
+    "razon_tema": "educación y nutrición", "razon_elegibilidad": "ONG peruanas elegibles", "notas": ""}]}
+
+
+def mensaje(stop, textos, container=None):
+    return NS(stop_reason=stop, content=[NS(type="text", text=t) for t in textos], container=container, stop_details=None,
+              usage=NS(input_tokens=1000, output_tokens=200, server_tool_use=NS(web_search_requests=3)))
+
+
+class Stream:
+    def __init__(self, m):
+        self.m = m
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def get_final_message(self):
+        return self.m
+
+
+class ClienteFalso:
+    def __init__(self):
+        self.llamadas = []
+        secuencia = [mensaje("pause_turn", ["parte 1"], NS(id="cont_1")), mensaje("end_turn", ["parte 2"])]
+
+        def stream(**kw):
+            self.llamadas.append(kw)
+            return Stream(secuencia.pop(0))
+
+        def create(**kw):
+            self.llamadas.append(kw)
+            return NS(stop_reason="end_turn", content=[NS(type="text", text=json.dumps(hechos))],
+                      usage=NS(input_tokens=500, output_tokens=300))
+
+        self.beta = NS(messages=NS(stream=stream, create=create))
+
+
+f = ClienteFalso()
+informe, uso = b.investigar(f, ["tema"], ["Conocida"], HOY)
+assert informe == "parte 1\nparte 2" and uso["busquedas"] == 6
+segunda = f.llamadas[1]
+assert segunda["messages"][-1]["role"] == "assistant" and segunda["container"] == "cont_1", "la pausa no se retomó bien"
+
+hs, _ = b.extraer(f, informe)
+ficha = b.puntuar(hs[0], HOY)
+assert ficha["afinidad"] == 97 and ficha["nivel"] == "Alta" and ficha["estado"] == "Abierta"
+assert b.puntuar(dict(hs[0], es_pagina_oficial=False), HOY)["afinidad"] == 84, "sin página oficial la elegibilidad baja"
+assert b.puntuar(dict(hs[0], ong_peruana_puede_postular="no"), HOY)["afinidad"] == 15, "tope si MH no es elegible"
+assert not b.combinar([], [ficha], {"fx.org"}, HOY), "lo que el radar ya vigila no se duplica"
+print("OK: pausa retomada, extracción, puntaje y deduplicación")
