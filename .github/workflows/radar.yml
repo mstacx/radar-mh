@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "0 11 * * 1"   # lunes 06:00 hora de Lima (UTC-5): llega antes de la revisión semanal del equipo
   workflow_dispatch:         # botón "Run workflow" para correrlo a mano
+    inputs:
+      busqueda_abierta:
+        description: "¿Hacer también la búsqueda abierta con Claude? (tiene costo: ~US$1-3)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write            # guardar data/historial.json entre corridas
@@ -31,6 +36,17 @@ jobs:
 
       - name: Leer fuentes y puntuar
         run: python motor/radar_convocatorias.py --web web/data
+
+      # Búsqueda abierta en la web con Claude: solo en la corrida de los lunes (o si se pide a mano), para controlar
+      # el costo. Si falla o no hay clave, el radar sigue igual (continue-on-error) y conserva los hallazgos anteriores.
+      - name: Búsqueda abierta en la web (Claude)
+        if: github.event_name == 'schedule' || inputs.busqueda_abierta
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          pip install --quiet -r motor/requirements.txt
+          python motor/busqueda_abierta.py web
 
       - name: Exportar para Microsoft 365 (CSV para Listas y feed RSS para Power Automate)
         run: python motor/exportar_listas.py web

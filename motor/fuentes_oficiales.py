@@ -31,8 +31,10 @@ from datetime import date
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MH-Radar/2.0 (+https://misionhuascaran.org.pe)",
       "Accept-Language": "es-PE,es;q=0.9,en;q=0.8"}
-PESOS = {"tematica": 30, "geografia": 20, "elegibilidad": 25, "institucional": 15, "financiera": 10}
-TOPE_NO_ELEGIBLE = 15
+from parametros import AFINIDAD
+
+PESOS = AFINIDAD["pesos"]  # se ajustan en parametros.toml
+TOPE_NO_ELEGIBLE = AFINIDAD["tope_no_elegible"]
 
 MESES = {"enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6, "julio": 7, "agosto": 8,
          "septiembre": 9, "setiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12,
@@ -84,7 +86,7 @@ def afinidad(c):
     if comp["elegibilidad"]["puntos"] == 0:
         partes.append(f"Como MH no puede postular, la afinidad se limita a {TOPE_NO_ELEGIBLE}.")
     c["afinidad"] = total
-    c["nivel"] = "Alta" if total >= 70 else "Media" if total >= 45 else "Baja"
+    c["nivel"] = "Alta" if total >= AFINIDAD["nivel_alta"] else "Media" if total >= AFINIDAD["nivel_media"] else "Baja"
     c["justificacion"] = " ".join(partes)
     return c
 

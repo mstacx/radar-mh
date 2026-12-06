@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="alternate" type="application/rss+xml" title="Radar MH: lo que MH puede postular" href="feed.xml">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <header class="barra">
@@ -37,11 +37,12 @@
         <p id="bajada" class="bajada"></p>
       </div>
       <ol class="embudo" id="embudo" aria-label="Cómo filtra el radar"></ol>
+      <p class="banda-web" id="banda-web" hidden></p>
 
       <div class="columnas">
         <section class="bloque" aria-labelledby="t-decidir">
           <h2 id="t-decidir">Para decidir esta semana</h2>
-          <p class="nota">Convocatorias oficiales abiertas o por abrir donde MH es elegible y la afinidad es media o alta.</p>
+          <p class="nota">Convocatorias abiertas o por abrir donde MH es elegible y la afinidad es media o alta: de las fuentes vigiladas y de la búsqueda abierta.</p>
           <div id="decidir" class="filas"></div>
         </section>
         <section class="bloque" aria-labelledby="t-abre">
@@ -66,6 +67,11 @@
       </div>
       <h3 class="subtitulo">MH puede postular <span id="n-post" class="cuenta"></span></h3>
       <div id="lista-post" class="filas"></div>
+      <section id="bloque-web" hidden>
+        <h3 class="subtitulo" id="t-web">Encontradas en la búsqueda abierta <span id="n-web" class="cuenta"></span></h3>
+        <p class="nota">Claude las buscó en toda la web y las leyó en la página del financiador. Confirma los datos antes de postular.</p>
+        <div id="lista-web" class="filas"></div>
+      </section>
       <details class="descartes" id="descartes">
         <summary>No aplican a MH <span id="n-desc" class="cuenta"></span></summary>
         <div id="lista-desc" class="filas compactas"></div>
@@ -100,6 +106,11 @@
         <div class="conexiones" id="conexiones"></div>
       </section>
 
+      <section class="bloque" aria-labelledby="t-busqueda">
+        <h2 id="t-busqueda">Búsqueda abierta en la web</h2>
+        <div id="busqueda-info" class="texto-bloque"></div>
+      </section>
+
       <div class="columnas">
         <section class="bloque" aria-labelledby="t-afinidad">
           <h2 id="t-afinidad">Cómo se calcula la afinidad</h2>
@@ -117,6 +128,6 @@
   <footer class="pie">
     <p>Radar de fondos de Misión Huascarán. Lo construyó 180 Degrees Consulting UP con información pública. Ante cualquier duda, manda la página oficial de cada convocatoria.</p>
   </footer>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

@@ -1,0 +1,49 @@
+{
+  "nota": "Piloto de búsqueda abierta hecho por 180DC con Claude el 5-dic-2026 (4 búsquedas web y lectura de páginas oficiales). Mismo esquema que la búsqueda automática.",
+  "convocatorias": [
+    {
+      "nombre": "Alianzas para mejorar la educación rural en Perú",
+      "organizacion": "Old Dart Foundation",
+      "url_oficial": "https://www.olddartfoundation.org/peru",
+      "es_pagina_oficial": true,
+      "pais_o_region": "Perú",
+      "foco_geografico": "peru",
+      "programas_mh": ["educacion"],
+      "ong_peruana_puede_postular": "no_claro",
+      "requisitos_exigentes": false,
+      "escala_monto": "no_publicado",
+      "monto_texto": "No publicado",
+      "moneda": "",
+      "fecha_apertura": "",
+      "fecha_cierre": "",
+      "recibe_todo_el_ano": true,
+      "quien_puede_postular": "La página oficial no publica requisitos. Un directorio británico indica que pueden postular organizaciones registradas en el Reino Unido o localmente [verificar].",
+      "evidencia_textual": "«seeks to partner with initiatives which are working to improve rural education» · «We are currently only seeking new partnerships in» Perú y Papúa Nueva Guinea",
+      "razon_tema": "financia educación rural en Perú, el programa central de MH",
+      "razon_elegibilidad": "no publica requisitos; el primer paso es escribir al equipo de Perú (peru@olddartfoundation.org)",
+      "notas": "Hoy solo busca nuevas alianzas en Perú y Papúa Nueva Guinea. Un directorio indica cierre el 31-dic-2027 y que la fundación planea cerrar hacia 2030 [verificar]."
+    },
+    {
+      "nombre": "Proyectos de desarrollo en Perú y Esuatini",
+      "organizacion": "Sahee Foundation (Suiza)",
+      "url_oficial": "https://terravivagrants.org/group-5-cross-cutting/sahee-foundation/",
+      "es_pagina_oficial": false,
+      "pais_o_region": "Perú y Esuatini",
+      "foco_geografico": "peru",
+      "programas_mh": ["educacion", "salud"],
+      "ong_peruana_puede_postular": "si",
+      "requisitos_exigentes": false,
+      "escala_monto": "mediano",
+      "monto_texto": "CHF 10,000 – 50,000 por año, de 1 a 4 años (según directorios)",
+      "moneda": "CHF",
+      "fecha_apertura": "",
+      "fecha_cierre": "",
+      "recibe_todo_el_ano": false,
+      "quien_puede_postular": "Organizaciones regionales bien integradas y grupos locales de Perú que impulsan proyectos de desarrollo (según directorios).",
+      "evidencia_textual": "«focuses especially on projects in the fields of Education, Environmental Protection and Health» (Terra Viva Grants)",
+      "razon_tema": "educación y salud en Perú",
+      "razon_elegibilidad": "los directorios dicen que apoya a grupos locales de Perú; no se encontró la página oficial",
+      "notas": "Se postula con una descripción de 1 a 2 páginas por correo o carta. Los directorios no coinciden en la fecha (31-dic-2026, 31-dic-2025 o continua)."
+    }
+  ]
+}

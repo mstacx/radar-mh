@@ -6,6 +6,7 @@ Exporta lo que el Radar encontró en formatos que Microsoft 365 lee sin programa
   web/feed.xml                 → feed RSS solo con lo afín: Power Automate (conector RSS, estándar) crea un
                                  elemento en la lista «Convocatorias» por cada novedad
   web/data/radar.json          → se le agrega "embudo" (leídas → oficiales → MH puede postular → afines vigentes)
+                                 y el resumen de la búsqueda abierta (data/busqueda_web.json, si existe)
   web/data/fondos.json         → calendario de fondos, regenerado desde fondos_recurrentes.py
 
 Uso:  python motor/exportar_listas.py web      (después de radar_convocatorias.py --web web/data)
@@ -20,8 +21,10 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from fondos_recurrentes import FONDOS
+from parametros import EXPORTES
 
-URL_WEB = "https://mstacx.github.io/radar-mh/"
+URL_WEB = EXPORTES["url_web"]
+
 NIVELES_AFINES = {"Alta", "Media"}
 CAMPOS_FONDO = ["fondo", "entidad", "tipo", "programa", "monto", "mes_apertura", "mes_cierre", "ultima_convocatoria",
                 None, "requisitos", "verificacion", "url"]
@@ -70,16 +73,22 @@ def main(web: Path):
     (datos / "fondos.json").write_text(json.dumps(fondos, ensure_ascii=False), encoding="utf-8")
 
     radar["embudo"] = embudo(radar)
+    ruta_web = datos / "busqueda_web.json"
+    web_hallazgos = json.loads(ruta_web.read_text(encoding="utf-8")).get("hallazgos", []) if ruta_web.exists() else []
+    radar["embudo"]["web_encontradas"] = len(web_hallazgos)
+    radar["embudo"]["web_afines"] = sum(1 for c in web_hallazgos if es_afin_vigente(c))
     (datos / "radar.json").write_text(json.dumps(radar, ensure_ascii=False), encoding="utf-8")
 
-    conv = sorted(radar["convocatorias"], key=lambda c: -c["afinidad"])
+    # Las convocatorias de la búsqueda abierta van en las mismas salidas, marcadas en la columna «Origen».
+    conv = sorted(radar["convocatorias"] + web_hallazgos, key=lambda c: -c["afinidad"])
     escribir_csv(datos / "convocatorias.csv",
                  ["Título", "Estado de postulación", "Organización", "Estado", "Afinidad", "Nivel", "MH puede postular", "Monto", "Moneda",
-                  "Apertura", "Cierre", "País", "Por qué", "Elegibilidad", "Enlace", "Verificado el"],
+                  "Apertura", "Cierre", "País", "Por qué", "Elegibilidad", "Enlace", "Verificado el", "Origen"],
                  [[c["nombre"], "Detectada", c["organizacion"], c["estado"], c["afinidad"], c["nivel"],
                    "Sí" if puede_postular(c) else "No", c.get("monto") or "", c.get("moneda") or "",
                    c.get("apertura") or "", c.get("deadline") or "", c.get("pais") or "",
-                   c.get("justificacion") or "", c.get("elegibilidad") or "", c["fuente"], c.get("verificado_el") or ""]
+                   c.get("justificacion") or "", c.get("elegibilidad") or "", c["fuente"], c.get("verificado_el") or "",
+                   c.get("origen") or "Fuente oficial vigilada"]
                   for c in conv])
     escribir_csv(datos / "fondos.csv",
                  ["Fondo", "Entidad", "Tipo", "Programa", "Monto", "Mes de apertura", "Mes de cierre",
@@ -94,12 +103,13 @@ def main(web: Path):
     for c in conv:
         if es_afin_vigente(c):
             fecha = c.get("deadline") or c.get("apertura") or "sin fecha publicada"
-            items.append((f"{c['organizacion']}: {c['nombre']}", c["fuente"],
+            prefijo = "Búsqueda abierta: " if c.get("origen") == "Búsqueda abierta" else ""
+            items.append((f"{prefijo}{c['organizacion']}: {c['nombre']}", c["fuente"],
                           f"Afinidad {c['afinidad']}/100 ({c['nivel']}). Estado: {c['estado']}. Fecha: {fecha}. "
                           f"{c.get('justificacion') or ''}", f"conv-{c['id']}"))  # estable: si cambia el estado no se duplica en la lista
     for f in fondos:
         ap = proxima_apertura(f.get("mes_apertura"), hoy)
-        if ap and 0 <= (ap - hoy).days <= 60:
+        if ap and 0 <= (ap - hoy).days <= EXPORTES["dias_abre_pronto_feed"]:
             items.append((f"Abre pronto: {f['entidad']}: {f['fondo']}", f["url"],
                           f"Apertura típica: {ap:%m/%Y}. Monto: {f['monto']}. {f['ultima_convocatoria']}.",
                           f"fondo-{f['entidad']}-{f['fondo']}-{ap.isoformat()}"))
@@ -117,6 +127,7 @@ def main(web: Path):
     e = radar["embudo"]
     print(f"Embudo: {e['leidas']} leídas → {e['oficiales']} oficiales → {e['postulables']} MH puede postular → "
           f"{e['afines_vigentes']} afines vigentes ({e['cerradas_afines']} cerradas)")
+    print(f"Búsqueda abierta: {e['web_encontradas']} hallazgos, {e['web_afines']} afines vigentes")
     print(f"Exportado: convocatorias.csv ({len(conv)}), fondos.csv ({len(fondos)}), feed.xml ({len(items)} ítems)")
 
 

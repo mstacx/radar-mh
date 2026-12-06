@@ -15,7 +15,7 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
 const MESES_LARGO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const HOY = new Date(); HOY.setHours(0, 0, 0, 0);
 
-let R = null, F = [], programa = "Todos";
+let R = null, F = [], W = { estado: "", hallazgos: [] }, programa = "Todos";  // W: búsqueda abierta en la web
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const urlSegura = (u) => (typeof u === "string" && /^https?:\/\//i.test(u) ? u : null);
@@ -81,6 +81,8 @@ async function cargar() {
       fetch("data/fondos.json", { cache: "no-store" }).then((x) => x.json()),
     ]);
     R = r; F = f;
+    // La búsqueda abierta es opcional: si su archivo no existe, el radar funciona igual.
+    W = (await fetch("data/busqueda_web.json", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(() => null)) || W;
   } catch {
     document.getElementById("estado").textContent = "No se pudieron cargar los datos. Recarga la página.";
     document.getElementById("titular").textContent = "No se pudo leer el radar.";
@@ -103,7 +105,9 @@ function pintarEstado() {
 function filaConv(c, conPaso = true) {
   const f = el("div", "fila");
   const izq = el("div");
-  izq.append(el("div", "org", c.organizacion));
+  const org = el("div", "org", c.organizacion);
+  if (c.origen === "Búsqueda abierta") org.append(el("span", "chip-origen", "Búsqueda abierta"));
+  izq.append(org);
   const nom = el("div", "nom"); nom.append(enlace(c.nombre, c.fuente)); izq.append(nom);
   const det = [c.monto && c.monto !== "No especificado" ? `${c.monto}${c.moneda ? " " + c.moneda : ""}` : null, c.pais].filter(Boolean).join(". ");
   if (det) izq.append(el("div", "det", det + "."));
@@ -176,9 +180,19 @@ function pintarSemana() {
   });
   requestAnimationFrame(() => ol.classList.add("animar"));
 
+  const webAfines = W.hallazgos.filter(afinVigente);
+  const banda = document.getElementById("banda-web"); banda.textContent = "";
+  if (W.hallazgos.length) {
+    const b = el("button", "link", "Ver en Convocatorias"); b.type = "button";
+    b.addEventListener("click", () => { mostrar("convocatorias", false); document.getElementById("t-web").scrollIntoView(); });
+    banda.append(`Además, la búsqueda abierta en la web encontró ${plural(W.hallazgos.length, "convocatoria", "convocatorias")} fuera de las fuentes vigiladas` +
+      `${webAfines.length ? ` (${webAfines.length} afines)` : ""}. `, b);
+  }
+  banda.hidden = !W.hallazgos.length;
+
   const dec = document.getElementById("decidir"); dec.textContent = "";
-  afines.forEach((c) => dec.append(filaConv(c)));
-  if (!afines.length) vacio(dec, "Nada nuevo para decidir. Revisa el calendario: lo que viene se prepara con tiempo.");
+  [...afines, ...webAfines.sort((a, b) => b.afinidad - a.afinidad)].forEach((c) => dec.append(filaConv(c)));
+  if (!afines.length && !webAfines.length) vacio(dec, "Nada nuevo para decidir. Revisa el calendario: lo que viene se prepara con tiempo.");
 
   const abre = document.getElementById("abre"); abre.textContent = "";
   const proximos = F.map((f) => [f, ventana(f)])
@@ -243,6 +257,10 @@ function pintarConvocatorias() {
   document.getElementById("n-desc").textContent = `(${desc.length})`;
   const lp = document.getElementById("lista-post"); lp.textContent = "";
   post.forEach((c) => lp.append(tarjetaConv(c)));
+  const lw = document.getElementById("lista-web"); lw.textContent = "";
+  [...W.hallazgos].sort((a, b) => b.afinidad - a.afinidad).forEach((c) => lw.append(tarjetaConv(c)));
+  document.getElementById("n-web").textContent = `(${W.hallazgos.length})`;
+  document.getElementById("bloque-web").hidden = !W.hallazgos.length;
   if (!post.length) vacio(lp, "Esta semana ninguna convocatoria oficial admite a una ONG peruana.");
   const ld = document.getElementById("lista-desc"); ld.textContent = "";
   desc.forEach((c) => {
@@ -321,7 +339,7 @@ function pintarMetodo() {
   const e = R.embudo || {};
   const agregadores = R.fuentes.filter((f) => f.categoria !== "Oficial").length;
   const pasos = [
-    ["Lee", `Cada lunes revisa ${e.fuentes_oficiales} fuentes oficiales y ${agregadores} agregadores y búsquedas de noticias.`],
+    ["Lee", `Cada lunes revisa ${e.fuentes_oficiales} fuentes oficiales y ${agregadores} agregadores y búsquedas de noticias, y hace una búsqueda abierta en la web con Claude.`],
     ["Verifica", "Solo cuenta como convocatoria lo que publica la entidad que financia, con condiciones que se pueden consultar."],
     ["Puntúa", "Calcula la afinidad con MH en cinco criterios. Si MH no puede postular, la convocatoria queda fuera."],
     ["Envía", "Publica esta web, un feed RSS con lo afín y dos CSV con las columnas de las Listas de SharePoint."],
@@ -332,7 +350,7 @@ function pintarMetodo() {
   const base = new URL(".", location.href).href;
   const conexiones = [
     ["Alertas con Power Automate", "Crea un flujo con el desencadenador RSS «Cuando se publica un elemento de fuente» y la acción «Crear elemento» en la lista Convocatorias. Ambos conectores son estándar.", "Copiar enlace del feed", base + "feed.xml", true],
-    ["Lista Convocatorias", "En Microsoft Lists: Nueva lista, Desde CSV. Trae 16 columnas, con «Estado de postulación» para seguir el avance, con afinidad, fechas y enlace oficial.", "Descargar convocatorias.csv", "data/convocatorias.csv", false],
+    ["Lista Convocatorias", "En Microsoft Lists: Nueva lista, Desde CSV. Trae 17 columnas: afinidad, fechas, enlace oficial, «Origen» y «Estado de postulación» para seguir el avance.", "Descargar convocatorias.csv", "data/convocatorias.csv", false],
     ["Lista Fondos recurrentes", "El calendario anual en el mismo formato. Se carga una vez y se actualiza cuando cambia un ciclo.", "Descargar fondos.csv", "data/fondos.csv", false],
   ];
   const cx = document.getElementById("conexiones"); cx.textContent = "";
@@ -361,8 +379,32 @@ function pintarMetodo() {
     if (f.aviso) row.append(el("span", "texto-aviso", f.aviso));
     tf.append(row);
   });
+  const wrow = el("div", "fuente");
+  const westado = { ok: ["", plural(W.hallazgos.length, "hallazgo", "hallazgos")], piloto: ["", "Piloto"],
+    error: [" error", "Falló"], desactivada: [" apagada", "Desactivada"] }[W.estado] || [" apagada", "Sin datos"];
+  wrow.append(el("span", "punto" + westado[0]), el("span", null, "Búsqueda abierta en la web (Claude)"), el("span", "cant", westado[1]));
+  if (W.detalle) wrow.append(el("span", "texto-aviso neutro", W.detalle));
+  tf.append(wrow);
+  pintarBusquedaInfo();
+
   document.getElementById("fuera").textContent =
     `No se muestran ${R.pistas.length} avisos de agregadores ni ${R.senales.length} noticias acumuladas: no son convocatorias verificables. Si alguno interesa, se confirma en la fuente original antes de postular.`;
+}
+
+/* Explica la búsqueda abierta: qué hace, cuánto cuesta y cómo se activa. */
+function pintarBusquedaInfo() {
+  const box = document.getElementById("busqueda-info"); box.textContent = "";
+  const p = (t) => box.append(el("p", null, t));
+  p("Además de las fuentes fijas, cada lunes Claude busca en toda la web convocatorias para los temas de MH, salta las que el radar ya vigila " +
+    "y abre la página oficial de cada candidata para copiar la frase que prueba que existe. Claude solo extrae los hechos " +
+    "(tema, país, quién puede postular, monto, fechas): la afinidad la calcula el radar con las mismas reglas de siempre.");
+  p("Cada hallazgo se marca «Búsqueda abierta». Si solo apareció en una fuente secundaria, su elegibilidad cuenta como no confirmada " +
+    "hasta revisarla en la web del financiador.");
+  if (W.estado === "ok") p(`Última búsqueda: ${W.detalle} Costo estimado: US$${W.costo_estimado_usd ?? "–"}.`);
+  if (W.estado === "piloto") p("Hoy se muestra un piloto hecho por 180DC con Claude. La búsqueda automática se enciende al cargar la clave de la API de Anthropic.");
+  if (W.estado === "desactivada" || W.estado === "piloto")
+    p("Para activarla: crear una cuenta de MH en la consola de Anthropic, generar una clave y guardarla en GitHub como el secreto ANTHROPIC_API_KEY " +
+      "(Settings, Secrets and variables, Actions). Costo esperado: entre US$1 y US$3 por semana, con un tope de gasto que se fija en la consola.");
 }
 
 /* ---------- Pestañas ---------- */

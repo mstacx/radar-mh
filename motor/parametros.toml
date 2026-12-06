@@ -1,0 +1,47 @@
+# Parámetros del radar de fondos de Misión Huascarán.
+# Todo lo que se puede ajustar sin tocar código está aquí (principio de «parameters» de Kedro).
+# Después de cambiar algo, el próximo lunes el radar lo usa solo. Si hay dudas, ver README.md.
+
+[afinidad]
+# Peso máximo de cada criterio. Deben sumar 100.
+pesos = { tematica = 30, geografia = 20, elegibilidad = 25, institucional = 15, financiera = 10 }
+# Si MH no puede postular (elegibilidad 0), la afinidad no pasa de este valor.
+tope_no_elegible = 15
+# Desde qué puntaje una convocatoria es de afinidad alta o media.
+nivel_alta = 70
+nivel_media = 45
+
+[exportes]
+# Dirección pública de la web. Cambiarla si el repositorio pasa a la organización de MH en GitHub.
+url_web = "https://mstacx.github.io/radar-mh/"
+# Fondos del calendario que entran al feed de Power Automate cuando abren dentro de estos días.
+dias_abre_pronto_feed = 60
+
+[busqueda_abierta]
+# Búsqueda en toda la web con Claude (API de Anthropic): encuentra convocatorias fuera de las fuentes
+# fijas y las verifica en la página oficial. Necesita el secreto ANTHROPIC_API_KEY en GitHub;
+# sin él, el paso se salta y el radar sigue con las fuentes oficiales y el calendario.
+activa = true
+modelo = "claude-opus-5-5"
+esfuerzo_busqueda = "high"       # low | medium | high | xhigh | max
+esfuerzo_extraccion = "medium"
+max_busquedas = 12               # búsquedas web por lectura (US$10 por cada 1,000)
+max_paginas = 15                 # páginas oficiales leídas por lectura (solo se pagan los tokens)
+max_continuaciones = 4           # tope de reanudaciones si la investigación se pausa
+max_hallazgos = 10               # convocatorias nuevas por lectura, como máximo
+dias_memoria = 120               # se olvida un hallazgo que no reaparece en estos días
+# Precio por millón de tokens del modelo (US$), solo para estimar el costo de cada lectura.
+precio_entrada = 4.0
+precio_salida = 20.0
+precio_busqueda = 0.01
+
+# Qué buscar. Una línea por tema; Claude arma sus propias consultas a partir de estos.
+temas = [
+  "convocatorias y fondos concursables abiertos para ONG en Perú (educación, nutrición, salud)",
+  "grants for nonprofits working in Peru or the Andes: rural education, early childhood, literacy",
+  "grants for child nutrition, anemia, food security in Latin America open to local NGOs",
+  "programas de pequeñas donaciones de embajadas y cooperación internacional en Perú 2027",
+  "fundaciones privadas y corporativas que financian proyectos sociales en Áncash o la sierra del Perú",
+  "fondos para salud comunitaria, postas, telemedicina o campañas médicas en zonas rurales de Perú",
+  "fondos para agua segura, saneamiento o panaderías y emprendimientos comunitarios en Perú",
+]

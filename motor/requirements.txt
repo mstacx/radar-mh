@@ -1,0 +1,2 @@
+# Solo para la búsqueda abierta (busqueda_abierta.py). El resto del motor usa la biblioteca estándar de Python.
+anthropic==2.17.0

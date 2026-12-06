@@ -223,6 +223,13 @@ main { max-width: var(--ancho); margin: 0 auto; padding: 0 24px 56px; }
 .fuente .punto.error { background: var(--rojo); }
 .fuente .punto.aviso { background: var(--naranja); }
 .fuente .texto-aviso { grid-column: 2 / -1; font-size: 13.5px; color: var(--naranja-osc); }
+.chip-origen { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--turquesa-10); color: var(--turquesa-osc); font-size: 12px; font-weight: 700; vertical-align: 1px; }
+.banda-web { margin: -28px 0 40px; padding: 12px 16px; border-left: 4px solid var(--turquesa); background: var(--turquesa-10); color: var(--noche); font-size: 15px; border-radius: 0 var(--radio) var(--radio) 0; }
+.banda-web .link { background: none; border: 0; padding: 0; color: var(--azul); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.fuente .punto.apagada { background: #b8bfcc; }
+.fuente .texto-aviso.neutro { color: var(--suave); }
+.texto-bloque p { max-width: 75ch; margin: 0 0 10px; font-size: 15px; }
+#bloque-web { margin-top: 28px; }
 .alerta-fuentes { margin: 0 0 24px; padding: 12px 16px; border-radius: var(--radio); background: var(--naranja-10); color: var(--naranja-osc); font-size: 14.5px; }
 .alerta-fuentes .link { background: none; border: 0; padding: 0; color: var(--azul); font-weight: 600; text-decoration: underline; cursor: pointer; }
 .fuente .cant { color: var(--suave); font-size: 13.5px; }

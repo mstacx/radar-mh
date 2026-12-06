@@ -1,16 +1,18 @@
 # Radar de fondos: Misión Huascarán
 
-Cada lunes revisa fuentes oficiales de financiamiento y el calendario de fondos recurrentes, y deja pasar solo lo que Misión Huascarán (educación, nutrición y salud en Áncash) puede postular. No contiene datos internos de MH: el pipeline, los aliados y los convenios viven en el Microsoft 365 de MH.
+Cada lunes revisa fuentes oficiales de financiamiento, busca en toda la web con Claude y cruza un calendario de fondos
+recurrentes, y deja pasar solo lo que Misión Huascarán (educación, nutrición y salud en Áncash) puede postular.
+No contiene datos internos de MH: el pipeline, los aliados y los convenios viven en el Microsoft 365 de MH.
 
-Web: https://mstacx.github.io/radar-mh/
+Web: https://mstacx.github.io/radar-mh/ · Traspaso y contingencia: [docs/TRASPASO.md](docs/TRASPASO.md)
 
 ## Qué muestra
 | Vista | Para qué |
 |---|---|
 | Esta semana | El embudo de la lectura (leídas → oficiales → MH puede postular → afines y vigentes), lo que hay que decidir, lo que abre en 90 días y lo que cerró sin postular |
-| Convocatorias | Solo fuentes oficiales, con la afinidad desglosada en 5 criterios. Lo que no admite ONG peruanas queda aparte, con el motivo |
+| Convocatorias | Fuentes oficiales y búsqueda abierta, con la afinidad desglosada en 5 criterios. Lo que no admite ONG peruanas queda aparte, con el motivo |
 | Calendario de fondos | Ventanas de postulación de los próximos 12 meses (incluye los fondos de EE. UU. que MH priorizó) |
-| Cómo funciona | Método, fuentes de la lectura y enlaces para conectar con Microsoft 365 |
+| Cómo funciona | Método, estado de cada fuente, búsqueda abierta y enlaces para conectar con Microsoft 365 |
 
 ## Cómo funciona
 ```
@@ -18,33 +20,48 @@ Lunes 06:00 Lima ─ GitHub Actions
   ├─ motor/radar_convocatorias.py   7 fuentes oficiales (UE, DAP Australia, República Checa, FCIL Canadá, IAF, Tinker, APC Japón)
   │                                 + agregadores y noticias (quedan fuera de la vista: no son convocatorias verificables)
   │                                 → afinidad MH 0-100 en 5 criterios → web/data/radar.json
+  ├─ motor/busqueda_abierta.py      Claude busca en toda la web y lee la página oficial de cada candidata;
+  │   (opcional, con costo)         el radar puntúa los hechos con las mismas reglas → web/data/busqueda_web.json
   ├─ motor/exportar_listas.py       → web/data/convocatorias.csv y fondos.csv (columnas de las Listas de SharePoint)
   │                                 → web/feed.xml (solo lo afín, para Power Automate)
   └─ publica web/ en GitHub Pages
 ```
+Pesos, umbrales, temas de búsqueda y topes de costo están en un solo archivo: **`motor/parametros.toml`**.
+
+## Búsqueda abierta en la web (Claude)
+- **Qué hace:** con las herramientas de búsqueda y lectura web de la API de Anthropic, Claude busca convocatorias para los temas
+  de `parametros.toml`, salta las que el radar ya vigila, abre la página oficial de cada candidata y copia la frase que lo prueba.
+  Después convierte su informe en hechos con formato fijo (JSON). **La afinidad no la decide Claude:** la calcula
+  `busqueda_abierta.py` con las mismas reglas y pesos del resto del radar.
+- **Cuándo corre:** solo en la lectura de los lunes, o a mano marcando la casilla «búsqueda abierta» en Run workflow.
+- **Cómo se activa:** guardar una clave de la API de Anthropic como el secreto `ANTHROPIC_API_KEY` del repositorio
+  (Settings › Secrets and variables › Actions). Sin la clave, el paso se salta y el radar sigue igual.
+- **Costo:** unos US$1-3 por semana con los topes por defecto (12 búsquedas y 15 páginas por lectura). Fijar además un tope
+  de gasto mensual en la consola de Anthropic.
+- **Piloto:** `motor/piloto/2026-12-05.json` guarda la primera búsqueda abierta, hecha por 180DC con Claude.
 
 ## Conectar con Microsoft 365 (sin programar)
 | Quiero… | Cómo |
 |---|---|
-| Crear la lista «Convocatorias» | Microsoft Lists › Nueva lista › Desde CSV › `https://mstacx.github.io/radar-mh/data/convocatorias.csv` |
+| Crear la lista «Convocatorias» | Microsoft Lists › Nueva lista › Desde CSV › `data/convocatorias.csv` de la web |
 | Crear la lista «Fondos recurrentes» | Igual, con `data/fondos.csv` |
-| Que lo afín llegue solo a la lista | Power Automate › Flujo automatizado › desencadenador RSS «Cuando se publica un elemento de fuente» con `https://mstacx.github.io/radar-mh/feed.xml` › acción SharePoint «Crear elemento» en «Convocatorias». Ambos conectores son estándar (sin licencia premium) |
+| Que lo afín llegue solo a la lista | Power Automate › Flujo automatizado › desencadenador RSS «Cuando se publica un elemento de fuente» con `feed.xml` de la web › acción SharePoint «Crear elemento» en «Convocatorias». Ambos conectores son estándar (sin licencia premium) |
 
 ## Mantenimiento
 | Quiero… | Dónde |
 |---|---|
+| Cambiar pesos, umbrales, temas de búsqueda o topes de costo | `motor/parametros.toml` |
 | Agregar o actualizar un fondo del calendario | `motor/fondos_recurrentes.py` |
-| Agregar una fuente oficial | `motor/fuentes_oficiales.py` |
-| Cambiar palabras clave o pesos | `motor/radar_convocatorias.py` › `KEYWORDS` |
+| Agregar una fuente oficial | `motor/fuentes_oficiales.py` (con su verificación en `VERIFICACIONES`) |
 | Correr el radar fuera del lunes | **Actions › Radar MH semanal › Run workflow** |
-| Ver si una fuente falló | Pestaña **Cómo funciona** de la web (punto rojo), o el historial de **Actions** |
+| Ver si una fuente falló | Pestaña **Cómo funciona** de la web (rojo: no respondió; ámbar: cambió su página), o el historial de **Actions** |
+| Traspasar el radar, recuperar un acceso o correrlo sin GitHub | [docs/TRASPASO.md](docs/TRASPASO.md) |
 
-Si una fuente falla, el radar sigue con las demás y conserva la última lectura exitosa de esa fuente, con una nota.
-GitHub desactiva los flujos programados después de 60 días sin actividad en el repositorio. Si pasa, basta con presionar *Enable workflow* en **Actions**.
-
-## Correrlo en una PC
+## Correrlo en una PC (Plan B)
+En Windows, doble clic en `correr_en_pc.bat` (requiere Python 3.11 o superior). O a mano:
 ```
 python motor/radar_convocatorias.py --web web/data
+python motor/busqueda_abierta.py web        # opcional: requiere ANTHROPIC_API_KEY y pip install -r motor/requirements.txt
 python motor/exportar_listas.py web
 python -m http.server --directory web
 ```
