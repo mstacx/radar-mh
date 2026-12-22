@@ -1,6 +1,6 @@
 # Radar de fondos: Misión Huascarán
 
-Cada lunes revisa fuentes oficiales de financiamiento, busca en toda la web con Claude y cruza un calendario de fondos
+Cada domingo revisa fuentes oficiales de financiamiento, busca en toda la web con Claude y cruza un calendario de fondos
 recurrentes, y deja pasar solo lo que Misión Huascarán (educación, nutrición y salud en Áncash) puede postular.
 No contiene datos internos de MH: el pipeline, los aliados y los convenios viven en el Microsoft 365 de MH.
 
@@ -16,7 +16,7 @@ Web: https://mstacx.github.io/radar-mh/ · Traspaso y contingencia: [docs/TRASPA
 
 ## Cómo funciona
 ```
-Lunes 06:00 Lima ─ GitHub Actions
+Domingo 12:23 Lima ─ GitHub Actions (suele atrasarse unas horas; la lectura queda lista para el lunes)
   ├─ motor/radar_convocatorias.py   7 fuentes oficiales (UE, DAP Australia, República Checa, FCIL Canadá, IAF, Tinker, APC Japón)
   │                                 + agregadores y noticias (quedan fuera de la vista: no son convocatorias verificables)
   │                                 → afinidad MH 0-100 en 5 criterios → web/data/radar.json
@@ -35,11 +35,14 @@ Pesos, umbrales, temas de búsqueda y topes de costo están en un solo archivo: 
   `busqueda_abierta.py` con las mismas reglas y pesos del resto del radar. Si una candidata no se pudo confirmar en la página
   del financiador (solo en directorios), su elegibilidad cuenta como no clara y su afinidad no pasa de `tope_sin_pagina_oficial`
   (60 por defecto): queda como pista por verificar, por debajo de lo verificado.
-- **Cuándo corre:** solo en la lectura de los lunes, o a mano marcando la casilla «búsqueda abierta» en Run workflow.
+- **Cuándo corre:** solo en la lectura semanal, o a mano marcando la casilla «búsqueda abierta» en Run workflow. El campo «tema» busca
+  un solo tema (más rápido y barato): sirve para una pregunta puntual o para mostrarlo en vivo.
 - **Cómo se activa:** guardar una clave de la API de Anthropic como el secreto `ANTHROPIC_API_KEY` del repositorio
   (Settings › Secrets and variables › Actions). Sin la clave, el paso se salta y el radar sigue igual.
-- **Costo:** unos US$1-3 por semana con los topes por defecto (12 búsquedas y 15 páginas por lectura). Fijar además un tope
-  de gasto mensual en la consola de Anthropic.
+- **Costo:** estimado en US$1-3 por lectura con Claude Opus 5.6. El costo real de cada lectura, con el acumulado del mes, sale en «Cómo funciona».
+- **Frenos de gasto, de afuera hacia adentro:** (1) la cuenta de la API es prepago: con la recarga automática apagada, nunca se
+  cobra más de lo cargado; (2) un tope mensual en platform.claude.com › Spending › Spend limits; (3) `tope_mensual_usd` (US$15): el radar
+  se salta la búsqueda si el mes no tiene espacio; (4) `tope_lectura_usd` (US$3): corta una lectura larga al terminar el tramo en curso.
 - **Piloto:** `motor/piloto/2026-12-05.json` guarda la primera búsqueda abierta, hecha por 180DC con Claude.
 
 ## Conectar con Microsoft 365 (sin programar)
@@ -55,7 +58,7 @@ Pesos, umbrales, temas de búsqueda y topes de costo están en un solo archivo: 
 | Cambiar pesos, umbrales, temas de búsqueda o topes de costo | `motor/parametros.toml` |
 | Agregar o actualizar un fondo del calendario | `motor/fondos_recurrentes.py` |
 | Agregar una fuente oficial | `motor/fuentes_oficiales.py` (con su verificación en `VERIFICACIONES`) |
-| Correr el radar fuera del lunes | **Actions › Radar MH semanal › Run workflow** |
+| Correr el radar en otro momento | **Actions › Radar MH semanal › Run workflow** |
 | Ver si una fuente falló | Pestaña **Cómo funciona** de la web (rojo: no respondió; ámbar: cambió su página), o el historial de **Actions** |
 | Traspasar el radar, recuperar un acceso o correrlo sin GitHub | [docs/TRASPASO.md](docs/TRASPASO.md) |
 

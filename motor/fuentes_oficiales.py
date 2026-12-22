@@ -204,13 +204,15 @@ def australia_dap(hoy):
     m = re.search(r"DEADLINE:\s*\w+\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})", t)
     dl = fecha_texto(*m.groups()) if m else None
     ciclo = re.search(r"(\d{4}-\d{2})\s+call for applications", t)
+    # Al terminar el ciclo la embajada borra la fecha y escribe «The 2026-27 call for applications has finalised».
+    termino = re.search(r"call for applications\s+(?:has|have|is|are)\s+(?:now\s+)?(?:been\s+)?(?:finali[sz]ed|closed|ended|concluded)", t, re.I)
     monto = re.search(r"up to\s+AUD\$?\s?([\d,]+)", t)
     return [convocatoria(
         id="DAP-PE", nombre=f"Direct Aid Program (DAP) {ciclo.group(1) if ciclo else ''}".strip(),
         organizacion="Gobierno de Australia · Embajada en Lima", fuente=DAP_URL, pais="Perú y Bolivia",
         tematica=["Inclusión social (educación y capacidades)", "Crecimiento económico inclusivo", "Acción climática"],
         monto=f"Hasta {monto.group(1)}" if monto else "No especificado", moneda="AUD" if monto else "",
-        deadline=dl, estado=estado(hoy, dl),
+        deadline=dl, estado="Cerrada" if termino else estado(hoy, dl),
         elegibilidad="ONG locales o internacionales, grupos comunitarios y entidades académicas sin fines de lucro, "
                      "con sede u oficina en Perú o Bolivia. Beneficiarios: mujeres y niñas, comunidades indígenas, personas con discapacidad.",
         componentes={"tematica": comp(24, "inclusión social mediante educación; MH debe enfocarse en mujeres, niñas o comunidades indígenas"),
@@ -219,7 +221,7 @@ def australia_dap(hoy):
                      "institucional": comp(13, "proyectos pequeños y concretos, como los de MH"),
                      "financiera": comp(6, "hasta AUD 20,000: útil para un componente, no para un programa completo")},
         evidencia=fragmento(t, r"call for applications"), notas="Convocatoria anual. Si está cerrada, preparar la próxima edición (aprox. set.-nov.)."
-    )], f"Ciclo {ciclo.group(1) if ciclo else '?'} · cierre {dl or 'no publicado'}"
+    )], f"Ciclo {ciclo.group(1) if ciclo else '?'} · {'terminado, según la embajada' if termino else f"cierre {dl or 'no publicado'}"}"
 
 
 # ---------------------------------------------------------------------------
@@ -396,7 +398,8 @@ VERIFICACIONES = {
     "Canadá · FCIL (tabla por país)": lambda items, d: (
         "no se encontró la tabla de convocatorias por país («Call per country»)" if d.startswith("Sin tabla") else None),
     "Australia · Direct Aid Program": lambda items, d: (
-        "no se encontró la fecha de cierre («DEADLINE: …»)" if _sin("deadline", items) else None),
+        "no se encontró la fecha de cierre («DEADLINE: …»)"
+        if _sin("deadline", items) and not any(c["estado"] == "Cerrada" for c in items) else None),
     "República Checa · Proyectos a pequeña escala": lambda items, d: (
         "no se encontró el enlace a la convocatoria del año" if not items
         else "no se encontró la fecha límite («fecha límite para las propuestas es el …»)" if _sin("deadline", items) else None),

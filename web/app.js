@@ -1,5 +1,5 @@
 /* Radar de fondos · Misión Huascarán (v3, dic-2026)
-   Lee data/radar.json y data/fondos.json (los genera el motor cada lunes) y arma cuatro vistas.
+   Lee data/radar.json y data/fondos.json (los genera el motor cada domingo) y arma cuatro vistas.
    Todo texto externo se pinta con textContent y los enlaces solo si son http(s). */
 "use strict";
 
@@ -101,11 +101,11 @@ async function cargar() {
 
 function pintarEstado() {
   const gen = new Date(R.generado);
-  const lunes = new Date(HOY); lunes.setDate(HOY.getDate() + ((8 - HOY.getDay()) % 7 || 7));
+  const proxima = new Date(HOY); proxima.setDate(HOY.getDate() + (7 - HOY.getDay()));  // cada domingo
   const fmt = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "short" });
   const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const e = document.getElementById("estado"); e.textContent = "";
-  e.append("Última lectura: ", el("b", null, `${fmt.format(gen)}, ${hora.format(gen)}`), `. Próxima: ${fmt.format(lunes)}`);
+  e.append("Última lectura: ", el("b", null, `${fmt.format(gen)}, ${hora.format(gen)}`), `. Próxima: ${fmt.format(proxima)}`);
 }
 
 /* ---------- Esta semana ---------- */
@@ -349,7 +349,7 @@ function pintarMetodo() {
   const e = R.embudo || {};
   const agregadores = R.fuentes.filter((f) => f.categoria !== "Oficial").length;
   const pasos = [
-    ["Lee", `Cada lunes revisa ${e.fuentes_oficiales} fuentes oficiales y ${agregadores} agregadores y búsquedas de noticias, y hace una búsqueda abierta en la web con Claude.`],
+    ["Lee", `Cada domingo revisa ${e.fuentes_oficiales} fuentes oficiales y ${agregadores} agregadores y búsquedas de noticias, y hace una búsqueda abierta en la web con Claude.`],
     ["Verifica", "Solo cuenta como convocatoria lo que publica la entidad que financia, con condiciones que se pueden consultar."],
     ["Puntúa", "Calcula la afinidad con MH en cinco criterios. Si MH no puede postular, la convocatoria queda fuera."],
     ["Envía", "Publica esta web, un feed RSS con lo afín y dos CSV con las columnas de las Listas de SharePoint."],
@@ -391,7 +391,7 @@ function pintarMetodo() {
   });
   const wrow = el("div", "fuente");
   const westado = { ok: ["", plural(W.hallazgos.length, "hallazgo", "hallazgos")], piloto: ["", "Piloto"],
-    error: [" error", "Falló"], desactivada: [" apagada", "Desactivada"] }[W.estado] || [" apagada", "Sin datos"];
+    error: [" error", "Falló"], desactivada: [" apagada", "Desactivada"], tope: [" aviso", "Tope del mes"] }[W.estado] || [" apagada", "Sin datos"];
   wrow.append(el("span", "punto" + westado[0]), el("span", null, "Búsqueda abierta en la web (Claude)"), el("span", "cant", westado[1]));
   if (W.detalle) wrow.append(el("span", "texto-aviso neutro", W.detalle));
   tf.append(wrow);
@@ -405,16 +405,17 @@ function pintarMetodo() {
 function pintarBusquedaInfo() {
   const box = document.getElementById("busqueda-info"); box.textContent = "";
   const p = (t) => box.append(el("p", null, t));
-  p("Además de las fuentes fijas, cada lunes Claude busca en toda la web convocatorias para los temas de MH, salta las que el radar ya vigila " +
+  p("Además de las fuentes fijas, cada semana Claude busca en toda la web convocatorias para los temas de MH, salta las que el radar ya vigila " +
     "y abre la página oficial de cada candidata para copiar la frase que prueba que existe. Claude solo extrae los hechos " +
     "(tema, país, quién puede postular, monto, fechas): la afinidad la calcula el radar con las mismas reglas de siempre.");
   p("Cada hallazgo se marca «Búsqueda abierta». Si solo apareció en una fuente secundaria, su elegibilidad cuenta como no confirmada " +
     "y su afinidad no pasa de 60 hasta revisarla en la web del financiador: es una pista, no una prioridad.");
-  if (W.estado === "ok") p(`Última búsqueda: ${W.detalle} Costo estimado: US$${W.costo_estimado_usd ?? "–"}.`);
+  if (W.estado === "ok") p(`Última búsqueda: ${W.detalle} Costo estimado: US$${W.costo_estimado_usd ?? "–"}.` +
+    (W.gasto_mes ? ` En el mes: US$${W.gasto_mes.usd} de un tope de US$${W.gasto_mes.tope}.` : ""));
   if (W.estado === "piloto") p("Hoy se muestra un piloto hecho por 180DC con Claude. La búsqueda automática se enciende al cargar la clave de la API de Anthropic.");
   if (W.estado === "desactivada" || W.estado === "piloto")
-    p("Para activarla: crear una cuenta de MH en la consola de Anthropic, generar una clave y guardarla en GitHub como el secreto ANTHROPIC_API_KEY " +
-      "(Settings, Secrets and variables, Actions). Costo esperado: entre US$1 y US$3 por semana, con un tope de gasto que se fija en la consola.");
+    p("Para activarla: crear una cuenta de MH en platform.claude.com, cargar saldo prepago con la recarga automática apagada, generar una clave y guardarla en GitHub como el secreto ANTHROPIC_API_KEY " +
+      "(Settings, Secrets and variables, Actions). Costo estimado: entre US$1 y US$3 por semana. La cuenta es prepago y el radar se detiene solo al llegar a su tope mensual.");
 }
 
 /* ---------- Pestañas ---------- */

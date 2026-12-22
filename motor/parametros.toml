@@ -1,6 +1,6 @@
 # Parámetros del radar de fondos de Misión Huascarán.
 # Todo lo que se puede ajustar sin tocar código está aquí (principio de «parameters» de Kedro).
-# Después de cambiar algo, el próximo lunes el radar lo usa solo. Si hay dudas, ver README.md.
+# Después de cambiar algo, la siguiente lectura semanal lo usa sola. Si hay dudas, ver README.md.
 
 [afinidad]
 # Peso máximo de cada criterio. Deben sumar 100.
@@ -25,17 +25,26 @@ dias_abre_pronto_feed = 60
 # fijas y las verifica en la página oficial. Necesita el secreto ANTHROPIC_API_KEY en GitHub;
 # sin él, el paso se salta y el radar sigue con las fuentes oficiales y el calendario.
 activa = true
-modelo = "claude-opus-5-5"
-esfuerzo_busqueda = "high"       # low | medium | high | xhigh | max
+modelo = "claude-opus-5-6"
+esfuerzo_busqueda = "medium"     # low | medium | high | xhigh | max (más alto: busca más y cuesta más)
 esfuerzo_extraccion = "medium"
-max_busquedas = 12               # búsquedas web por lectura (US$10 por cada 1,000)
-max_paginas = 15                 # páginas oficiales leídas por lectura (solo se pagan los tokens)
+max_busquedas = 12               # búsquedas web por tramo (US$10 por cada 1,000); si se pausa, el siguiente tramo cuenta de nuevo
+max_paginas = 15                 # páginas leídas por tramo (solo se pagan los tokens)
+max_tokens_pagina = 20000        # recorta las páginas muy largas para no pagarlas enteras
+presupuesto_tokens = 200000      # cuánto puede leer y escribir Claude en total: se lo decimos para que cierre a tiempo
 max_continuaciones = 4           # tope de reanudaciones si la investigación se pausa
+
+# Frenos de gasto del radar (US$). Son la segunda barrera: la primera es la cuenta prepago SIN recarga automática.
+# El costo se revisa al final de cada tramo, así que una lectura puede pasarse un poco de su tope.
+tope_lectura_usd = 3.0           # si una lectura llega a este costo, no sigue investigando
+tope_mensual_usd = 15.0          # si el mes ya no tiene espacio para otra lectura completa, la búsqueda se salta
 max_hallazgos = 10               # convocatorias nuevas por lectura, como máximo
 dias_memoria = 120               # se olvida un hallazgo que no reaparece en estos días
 # Precio por millón de tokens del modelo (US$), solo para estimar el costo de cada lectura.
 precio_entrada = 4.0
 precio_salida = 20.0
+precio_cache_escritura = 5.0     # lo que Claude lee por primera vez (páginas y resultados)
+precio_cache_lectura = 0.20      # lo que vuelve a leer en cada paso
 precio_busqueda = 0.01
 
 # Qué buscar. Una línea por tema; Claude arma sus propias consultas a partir de estos.

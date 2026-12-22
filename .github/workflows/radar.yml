@@ -4,13 +4,19 @@ name: Radar MH semanal
 
 on:
   schedule:
-    - cron: "0 11 * * 1"   # lunes 06:00 hora de Lima (UTC-5): llega antes de la revisión semanal del equipo
+    # Domingo 12:23 de Lima (UTC-5). GitHub atrasa las corridas programadas: el "lunes 06:00" anterior salió entre las
+    # 15:06 del lunes y las 03:23 del martes. Con este horario la lectura está lista antes del correo del lunes a las 7:00.
+    - cron: "23 17 * * 0"
   workflow_dispatch:         # botón "Run workflow" para correrlo a mano
     inputs:
       busqueda_abierta:
-        description: "¿Hacer también la búsqueda abierta con Claude? (tiene costo: ~US$1-3)"
+        description: "¿Hacer también la búsqueda abierta con Claude? (usa saldo de la API, con tope por lectura)"
         type: boolean
         default: false
+      tema:
+        description: "Opcional: buscar solo este tema (por ejemplo: fondos para bibliotecas rurales en Perú)"
+        type: string
+        default: ""
 
 permissions:
   contents: write            # guardar data/historial.json entre corridas
@@ -24,6 +30,7 @@ concurrency:
 jobs:
   radar:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -37,16 +44,17 @@ jobs:
       - name: Leer fuentes y puntuar
         run: python motor/radar_convocatorias.py --web web/data
 
-      # Búsqueda abierta en la web con Claude: solo en la corrida de los lunes (o si se pide a mano), para controlar
+      # Búsqueda abierta en la web con Claude: solo en la corrida semanal (o si se pide a mano), para controlar
       # el costo. Si falla o no hay clave, el radar sigue igual (continue-on-error) y conserva los hallazgos anteriores.
       - name: Búsqueda abierta en la web (Claude)
         if: github.event_name == 'schedule' || inputs.busqueda_abierta
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TEMA: ${{ inputs.tema }}
         run: |
           pip install --quiet -r motor/requirements.txt
-          python motor/busqueda_abierta.py web
+          python motor/busqueda_abierta.py web ${TEMA:+--tema "$TEMA"}
 
       - name: Exportar para Microsoft 365 (CSV para Listas y feed RSS para Power Automate)
         run: python motor/exportar_listas.py web
