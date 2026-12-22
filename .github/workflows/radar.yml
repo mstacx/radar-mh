@@ -44,17 +44,18 @@ jobs:
       - name: Leer fuentes y puntuar
         run: python motor/radar_convocatorias.py --web web/data
 
-      # Búsqueda abierta en la web con Claude: solo en la corrida semanal (o si se pide a mano), para controlar
-      # el costo. Si falla o no hay clave, el radar sigue igual (continue-on-error) y conserva los hallazgos anteriores.
+      # Búsqueda abierta en la web con Claude: cada dos semanas (dias_entre_busquedas en parametros.toml) o si se pide
+      # a mano, para controlar el costo. Si falla o no hay clave, el radar sigue igual (continue-on-error) y conserva los hallazgos anteriores.
       - name: Búsqueda abierta en la web (Claude)
         if: github.event_name == 'schedule' || inputs.busqueda_abierta
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TEMA: ${{ inputs.tema }}
+          PROGRAMADA: ${{ github.event_name == 'schedule' && '--programada' || '' }}
         run: |
           pip install --quiet -r motor/requirements.txt
-          python motor/busqueda_abierta.py web ${TEMA:+--tema "$TEMA"}
+          python motor/busqueda_abierta.py web $PROGRAMADA ${TEMA:+--tema "$TEMA"}
 
       - name: Exportar para Microsoft 365 (CSV para Listas y feed RSS para Power Automate)
         run: python motor/exportar_listas.py web

@@ -35,13 +35,13 @@ Pesos, umbrales, temas de búsqueda y topes de costo están en un solo archivo: 
   `busqueda_abierta.py` con las mismas reglas y pesos del resto del radar. Si una candidata no se pudo confirmar en la página
   del financiador (solo en directorios), su elegibilidad cuenta como no clara y su afinidad no pasa de `tope_sin_pagina_oficial`
   (60 por defecto): queda como pista por verificar, por debajo de lo verificado.
-- **Cuándo corre:** solo en la lectura semanal, o a mano marcando la casilla «búsqueda abierta» en Run workflow. El campo «tema» busca
-  un solo tema (más rápido y barato): sirve para una pregunta puntual o para mostrarlo en vivo.
+- **Cuándo corre:** cada dos semanas (`dias_entre_busquedas`; la lectura gratuita sigue siendo semanal), o a mano marcando la casilla «búsqueda abierta» en Run workflow. El campo «tema» busca
+  un solo tema con límites más chicos (`tema_*` en `parametros.toml`): sirve para una pregunta puntual o para mostrarlo en vivo.
 - **Cómo se activa:** guardar una clave de la API de Anthropic como el secreto `ANTHROPIC_API_KEY` del repositorio
   (Settings › Secrets and variables › Actions). Sin la clave, el paso se salta y el radar sigue igual.
-- **Costo:** estimado en US$1-3 por lectura con Claude Opus 5.6. El costo real de cada lectura, con el acumulado del mes, sale en «Cómo funciona».
+- **Costo:** US$2.00 en la primera lectura real (22-dic-2026, 12 búsquedas, Claude Opus 5.6), más impuestos. El costo real de cada lectura, con el acumulado del mes, sale en «Cómo funciona».
 - **Frenos de gasto, de afuera hacia adentro:** (1) la cuenta de la API es prepago: con la recarga automática apagada, nunca se
-  cobra más de lo cargado; (2) un tope mensual en platform.claude.com › Spending › Spend limits; (3) `tope_mensual_usd` (US$15): el radar
+  cobra más de lo cargado; (2) un tope mensual en platform.claude.com › Spending › Spend limits; (3) `tope_mensual_usd` (US$10): el radar
   se salta la búsqueda si el mes no tiene espacio; (4) `tope_lectura_usd` (US$3): corta una lectura larga al terminar el tramo en curso.
 - **Piloto:** `motor/piloto/2026-12-05.json` guarda la primera búsqueda abierta, hecha por 180DC con Claude.
 

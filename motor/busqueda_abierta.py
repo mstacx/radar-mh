@@ -16,7 +16,8 @@ Sin el secreto ANTHROPIC_API_KEY el paso se salta y el radar sigue con sus fuent
 Frenos de gasto (parametros.toml): tope por lectura y tope mensual. El costo se calcula con los tokens que informa la
 API, incluida la caché, y el acumulado del mes queda en busqueda_web.json.
 
-Uso:  python motor/busqueda_abierta.py web                       (lectura semanal)
+Uso:  python motor/busqueda_abierta.py web                       (búsqueda completa, ahora)
+      python motor/busqueda_abierta.py web --programada          (solo si ya toca: ver dias_entre_busquedas)
       python motor/busqueda_abierta.py web --tema "becas ..."    (busca un solo tema, para probar o mostrarlo en vivo)
       python motor/busqueda_abierta.py web --piloto hechos.json  (procesa hechos ya extraídos, sin llamar a la API)
 """
@@ -229,19 +230,25 @@ def mostrar_avance(evento):
         print(f"  leyendo:  {entrada['url']}", flush=True)
 
 
-def investigar(client, temas, ya_conocidas, hoy, uso):
+def limite(nombre, un_tema):
+    """Un solo tema usa límites más chicos (tema_*) para que cueste y tarde menos."""
+    return BUSQUEDA[f"tema_{nombre}" if un_tema else nombre]
+
+
+def investigar(client, temas, ya_conocidas, hoy, uso, un_tema=False):
     """Paso 1. Devuelve el informe en texto. Acumula en `uso` lo gastado, aunque después algo falle."""
-    pedido = (f"Hoy es {hoy.isoformat()}. Encuentra hasta {BUSQUEDA['max_hallazgos']} convocatorias nuevas para MH.\n\n"
+    pedido = (f"Hoy es {hoy.isoformat()}. Encuentra hasta {limite('max_hallazgos', un_tema)} convocatorias nuevas para MH.\n\n"
               "Temas para buscar:\n" + "\n".join(f"- {t}" for t in temas) +
               "\n\nEl radar ya vigila estas, no las repitas:\n" + "\n".join(f"- {n}" for n in ya_conocidas) +
               "\n\nPara cada convocatoria, escribe: nombre; organización; URL oficial; si la confirmaste en la página "
               "oficial; país o región; programas de MH con los que encaja; quién puede postular; monto; fecha de apertura "
               "y de cierre (o si recibe todo el año); requisitos que puedan ser difíciles para MH; y una frase textual de la "
-              "página. Si no encuentras nada que valga la pena, dilo.")
+              "página. Incluye solo las que recomiendas revisar: no listes las que descartaste. Si no encuentras nada que "
+              "valga la pena, dilo.")
     herramientas = [
-        {"type": "web_search_20260318", "name": "web_search", "max_uses": BUSQUEDA["max_busquedas"]},
-        {"type": "web_fetch_20260318", "name": "web_fetch", "max_uses": BUSQUEDA["max_paginas"],
-         "max_content_tokens": BUSQUEDA["max_tokens_pagina"]},
+        {"type": "web_search_20260318", "name": "web_search", "max_uses": limite("max_busquedas", un_tema)},
+        {"type": "web_fetch_20260318", "name": "web_fetch", "max_uses": limite("max_paginas", un_tema),
+         "max_content_tokens": limite("max_tokens_pagina", un_tema)},
     ]
     messages = [{"role": "user", "content": pedido}]
     textos, container = [], None
@@ -250,7 +257,8 @@ def investigar(client, temas, ya_conocidas, hoy, uso):
         with client.beta.messages.stream(
             model=BUSQUEDA["modelo"], max_tokens=32000, system=SISTEMA, tools=herramientas, messages=messages,
             output_config={"effort": BUSQUEDA["esfuerzo_busqueda"],
-                           "task_budget": {"type": "tokens", "total": BUSQUEDA["presupuesto_tokens"]}},
+                           "task_budget": {"type": "tokens", "total": limite("presupuesto_tokens", un_tema)}},
+            cache_control={"type": "ephemeral"},  # lo que se vuelve a leer se cobra mucho menos
             betas=[FALLBACK_BETA, PRESUPUESTO_BETA], fallbacks="default", **extra,
         ) as stream:
             for evento in stream:
@@ -279,7 +287,8 @@ def extraer(client, informe, uso):
         output_config={"effort": BUSQUEDA["esfuerzo_extraccion"], "format": {"type": "json_schema", "schema": ESQUEMA}},
         betas=[FALLBACK_BETA], fallbacks="default",
         messages=[{"role": "user", "content": (
-            "Convierte este informe en JSON según el esquema: un elemento por convocatoria. No agregues datos que no estén "
+            "Convierte este informe en JSON según el esquema: un elemento por convocatoria recomendada. Omite las que el "
+            "informe descarta. No agregues datos que no estén "
             "en el informe; si falta un dato, deja el texto vacío o usa no_claro / no_publicado.\n\n<informe>\n"
             + informe + "\n</informe>")}],
     )
@@ -299,8 +308,15 @@ def mismo_fondo(a, b):
     return a["id"] == b["id"] or a["fuente"].rstrip("/") == b["fuente"].rstrip("/") or org(a) == org(b)
 
 
+def tiene_sustento(h):
+    """Sin enlace, sin frase de prueba o si MH no puede postular, no es un hallazgo: no se publica."""
+    return bool(h["fuente"].startswith("http") and h["evidencia"].strip() and h["componentes"]["elegibilidad"]["puntos"] > 0)
+
+
 def combinar(previos, nuevos, dominios_conocidos, hoy):
     """Suma los hallazgos de esta lectura a los anteriores y olvida lo vencido o lo que dejó de aparecer."""
+    previos = [h for h in previos if tiene_sustento(h)]
+    nuevos = [h for h in nuevos if tiene_sustento(h) and h["estado"] != "Cerrada"]
     por_id = {h["id"]: h for h in previos}
     libres = list(previos)  # cada hallazgo anterior se empareja una sola vez: una fundación puede tener dos programas
     for h in nuevos:
@@ -323,6 +339,13 @@ def combinar(previos, nuevos, dominios_conocidos, hoy):
     return sorted(vigentes, key=lambda h: -h["afinidad"])
 
 
+def toca_buscar(prev, hoy):
+    """La corrida programada es semanal; Claude busca solo si ya pasaron `dias_entre_busquedas` desde la última completa.
+    Se acepta un día menos porque GitHub atrasa las corridas y la anterior pudo caer en lunes."""
+    ultima = fecha_valida(prev.get("ultima_completa"))
+    return not ultima or (hoy - ultima).days >= BUSQUEDA["dias_entre_busquedas"] - 1
+
+
 def guardar(datos: Path, **campos):
     (datos / SALIDA).write_text(json.dumps({"generado": datetime.now(timezone.utc).isoformat(timespec="seconds"), **campos},
                                            ensure_ascii=False), encoding="utf-8")
@@ -343,30 +366,37 @@ def main():
     ap.add_argument("web", type=Path)
     ap.add_argument("--piloto", type=Path, help="JSON con hechos ya extraídos (mismo esquema); no llama a la API")
     ap.add_argument("--tema", help="Busca solo este tema en lugar de los de parametros.toml")
+    ap.add_argument("--programada", action="store_true", help="Corrida automática: respeta dias_entre_busquedas")
     args = ap.parse_args()
     datos, hoy = args.web / "data", date.today()
     nombres, dominios_conocidos = conocidas(datos)
     prev = anterior(datos)
     anteriores, gastado = prev.get("hallazgos", []), gasto_del_mes(prev, hoy)
+    completa = {"ultima_completa": prev.get("ultima_completa")}
     gasto = lambda extra=0.0: {"mes": f"{hoy:%Y-%m}", "usd": round(gastado + extra, 2), "tope": BUSQUEDA["tope_mensual_usd"]}
 
     if args.piloto:
         hechos = json.loads(args.piloto.read_text(encoding="utf-8"))["convocatorias"]
         hallazgos = combinar(anteriores, [puntuar(h, hoy) for h in hechos], dominios_conocidos, hoy)
-        guardar(datos, estado="piloto", detalle="Búsqueda abierta hecha por 180DC con Claude; la versión automática corre "
-                "cada semana cuando se carga la clave de la API.", gasto_mes=gasto(), hallazgos=hallazgos)
+        guardar(datos, estado="piloto", **completa, detalle="Búsqueda abierta hecha por 180DC con Claude; la versión automática corre "
+                "cada dos semanas cuando se carga la clave de la API.", gasto_mes=gasto(), hallazgos=hallazgos)
         print(f"Piloto: {len(hallazgos)} hallazgos")
         return
 
     if not BUSQUEDA["activa"] or not os.environ.get("ANTHROPIC_API_KEY"):
         motivo = "está apagada en parametros.toml" if not BUSQUEDA["activa"] else "falta la clave de la API (secreto ANTHROPIC_API_KEY)"
-        guardar(datos, estado="desactivada", detalle=f"No corrió: {motivo}. Se muestran los hallazgos anteriores.",
+        guardar(datos, estado="desactivada", **completa, detalle=f"No corrió: {motivo}. Se muestran los hallazgos anteriores.",
                 gasto_mes=gasto(), hallazgos=anteriores)
         print(f"Búsqueda abierta: {motivo}. Se conservan {len(anteriores)} hallazgos anteriores.")
         return
 
+    if args.programada and not toca_buscar(prev, hoy):
+        print(f"Búsqueda abierta: esta semana no toca (la última completa fue el {prev['ultima_completa']} y corre cada "
+              f"{BUSQUEDA['dias_entre_busquedas']} días). No se gastó nada y se conservan los hallazgos.")
+        return
+
     if gastado + BUSQUEDA["tope_lectura_usd"] > BUSQUEDA["tope_mensual_usd"]:
-        guardar(datos, estado="tope", detalle=f"No corrió: el mes lleva US${gastado:.2f} y el tope es "
+        guardar(datos, estado="tope", **completa, detalle=f"No corrió: el mes lleva US${gastado:.2f} y el tope es "
                 f"US${BUSQUEDA['tope_mensual_usd']:.0f}. Vuelve a correr el próximo mes.", gasto_mes=gasto(), hallazgos=anteriores)
         print(f"Búsqueda abierta: tope mensual (US${gastado:.2f} de US${BUSQUEDA['tope_mensual_usd']:.0f}). No se gastó nada.")
         return
@@ -379,21 +409,25 @@ def main():
     nombres += [f"{h['organizacion']} ({h['nombre']})" for h in anteriores]
     print(f"Investigando {len(temas)} tema(s) con {BUSQUEDA['modelo']}…", flush=True)
     try:
-        informe = investigar(client, temas, nombres, hoy, uso)
+        informe = investigar(client, temas, nombres, hoy, uso, un_tema=bool(args.tema))
         hechos = extraer(client, informe, uso) if informe else []
     except Exception as e:  # sin saldo, corte de red o respuesta inválida: se anota y nunca detiene el radar
         motivo = ("se acabó el saldo prepago de la API; no se cobró nada más. Recargar en platform.claude.com"
                   if "credit balance" in str(e) else str(e)[:200])
-        guardar(datos, estado="error", detalle=f"La búsqueda abierta no terminó: {motivo}.",
+        guardar(datos, estado="error", **completa, detalle=f"La búsqueda abierta no terminó: {motivo}.",
                 costo_estimado_usd=round(costo_usd(uso), 2), gasto_mes=gasto(costo_usd(uso)), hallazgos=anteriores)
         print(f"Búsqueda abierta: error ({e}). Se conservan los hallazgos anteriores.")
         return
     costo = costo_usd(uso)
     fichas = [puntuar(h, hoy) for h in hechos]
     hallazgos = combinar(anteriores, fichas, dominios_conocidos, hoy)
-    guardar(datos, estado="ok", detalle=f"{uso['busquedas']} búsquedas, {len(hechos)} convocatorias extraídas.",
+    fichas = [f for f in fichas if tiene_sustento(f) and f["estado"] != "Cerrada"]
+    print(f"Descartadas por no tener enlace o prueba, estar cerradas o no aceptar a MH: {len(hechos) - len(fichas)}")
+    if not args.tema:  # buscar un solo tema no reemplaza a la búsqueda completa
+        completa = {"ultima_completa": hoy.isoformat()}
+    guardar(datos, estado="ok", **completa, detalle=f"{uso['busquedas']} búsquedas, {len(fichas)} convocatorias con sustento.",
             modelo=BUSQUEDA["modelo"], costo_estimado_usd=round(costo, 2), uso=uso, gasto_mes=gasto(costo), hallazgos=hallazgos)
-    print(f"Búsqueda abierta: {uso['busquedas']} búsquedas · {len(hechos)} extraídas · {len(hallazgos)} vigentes · "
+    print(f"Búsqueda abierta: {uso['busquedas']} búsquedas · {len(fichas)} con sustento · {len(hallazgos)} vigentes · "
           f"costo estimado US${costo:.2f} · mes US${gastado + costo:.2f} de US${BUSQUEDA['tope_mensual_usd']:.0f}")
     for f in sorted(fichas, key=lambda f: -f["afinidad"]):
         print(f"\n[{f['afinidad']}/100 {f['nivel']}] {f['organizacion']}: {f['nombre']}\n  {f['fuente']}"

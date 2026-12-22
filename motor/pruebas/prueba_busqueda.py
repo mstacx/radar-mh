@@ -85,6 +85,18 @@ r = b.combinar([dict(ficha, primera_vez="2026-12-01", ultima_vez="2026-12-01")],
 assert len(r) == 1 and r[0]["primera_vez"] == "2026-12-01" and r[0]["nombre"] == "Programa X 2027", "se duplicó"
 assert len(b.combinar([], [ficha, otro], set(), HOY)) == 2, "se perdió un programa"
 
+# Sin enlace, sin prueba, cerrada o no elegible: no se publica. Lo anterior sin sustento también sale.
+malas = [dict(hs[0], nombre="A", url_oficial=""), dict(hs[0], nombre="B", evidencia_textual=""),
+         dict(hs[0], nombre="C", fecha_cierre="2026-12-01"), dict(hs[0], nombre="D", ong_peruana_puede_postular="no")]
+assert not b.combinar([], [b.puntuar(m, HOY) for m in malas], set(), HOY), "se publicó algo sin sustento"
+assert not b.combinar([dict(b.puntuar(malas[1], HOY), ultima_vez=HOY.isoformat())], [], set(), HOY)
+
+# Un solo tema usa los límites chicos.
+t = ClienteFalso()
+b.investigar(t, ["tema"], [], HOY, b.uso_nuevo(), un_tema=True)
+assert t.llamadas[0]["tools"][0]["max_uses"] == b.BUSQUEDA["tema_max_busquedas"] < f.llamadas[0]["tools"][0]["max_uses"]
+assert t.llamadas[0]["output_config"]["task_budget"]["total"] >= 20_000, "la API exige 20,000 como mínimo"
+
 # Tope por lectura: si se alcanza, no pide otro tramo aunque la API quiera continuar.
 b.BUSQUEDA["tope_lectura_usd"] = 0.5
 g = ClienteFalso()
@@ -98,6 +110,21 @@ try:
     raise SystemExit("aceptó una extracción inválida")
 except RuntimeError:
     pass
+
+# Cada dos semanas: a los 7 días no toca, a los 13-14 sí (GitHub atrasa las corridas), y sin fecha anterior también.
+assert not b.toca_buscar({"ultima_completa": "2026-11-28"}, HOY)
+assert b.toca_buscar({"ultima_completa": "2026-11-22"}, HOY) and b.toca_buscar({"ultima_completa": "2026-11-21"}, HOY)
+assert b.toca_buscar({}, HOY)
+with tempfile.TemporaryDirectory() as t:
+    d = Path(t) / "data"
+    d.mkdir()
+    (d / "radar.json").write_text('{"convocatorias": []}', encoding="utf-8")
+    (d / "fondos.json").write_text("[]", encoding="utf-8")
+    antes = json.dumps({"estado": "ok", "ultima_completa": date.today().isoformat(), "hallazgos": [ficha]})
+    (d / b.SALIDA).write_text(antes, encoding="utf-8")
+    os.environ["ANTHROPIC_API_KEY"], sys.argv = "clave-de-prueba", ["x", t, "--programada"]
+    b.main()
+    assert (d / b.SALIDA).read_text(encoding="utf-8") == antes, "la semana que no toca no debe cambiar nada"
 
 # Tope mensual: se salta sin llamar a la API y conserva los hallazgos.
 with tempfile.TemporaryDirectory() as t:

@@ -405,7 +405,7 @@ function pintarMetodo() {
 function pintarBusquedaInfo() {
   const box = document.getElementById("busqueda-info"); box.textContent = "";
   const p = (t) => box.append(el("p", null, t));
-  p("Además de las fuentes fijas, cada semana Claude busca en toda la web convocatorias para los temas de MH, salta las que el radar ya vigila " +
+  p("Además de las fuentes fijas, que se leen cada semana, cada dos semanas Claude busca en toda la web convocatorias para los temas de MH, salta las que el radar ya vigila " +
     "y abre la página oficial de cada candidata para copiar la frase que prueba que existe. Claude solo extrae los hechos " +
     "(tema, país, quién puede postular, monto, fechas): la afinidad la calcula el radar con las mismas reglas de siempre.");
   p("Cada hallazgo se marca «Búsqueda abierta». Si solo apareció en una fuente secundaria, su elegibilidad cuenta como no confirmada " +
@@ -415,7 +415,7 @@ function pintarBusquedaInfo() {
   if (W.estado === "piloto") p("Hoy se muestra un piloto hecho por 180DC con Claude. La búsqueda automática se enciende al cargar la clave de la API de Anthropic.");
   if (W.estado === "desactivada" || W.estado === "piloto")
     p("Para activarla: crear una cuenta de MH en platform.claude.com, cargar saldo prepago con la recarga automática apagada, generar una clave y guardarla en GitHub como el secreto ANTHROPIC_API_KEY " +
-      "(Settings, Secrets and variables, Actions). Costo estimado: entre US$1 y US$3 por semana. La cuenta es prepago y el radar se detiene solo al llegar a su tope mensual.");
+      "(Settings, Secrets and variables, Actions). Costo: cerca de US$2 por búsqueda, más impuestos (medido el 22-dic-2026). Con una cada dos semanas, unos US$5 al mes. La cuenta es prepago y el radar se detiene solo al llegar a su tope mensual.");
 }
 
 /* ---------- Pestañas ---------- */

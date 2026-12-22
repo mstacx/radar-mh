@@ -9,7 +9,7 @@ repositorio.
 | Cuenta | Para qué | Dueña | Costo |
 |---|---|---|---|
 | **Organización de GitHub de MH** (por ejemplo `misionhuascaran`) | Guarda el código, corre el radar cada domingo (Actions) y publica la web (Pages) | MH, con **dos** propietarios | S/ 0 (plan gratuito, repositorio público) |
-| **Organización de MH en la plataforma de Claude** (platform.claude.com) | Da la clave de la API para la búsqueda abierta con Claude | MH, con **dos** administradores | Estimado: US$1-3 por semana. Prepago, con tope mensual |
+| **Organización de MH en la plataforma de Claude** (platform.claude.com) | Da la clave de la API para la búsqueda abierta con Claude | MH, con **dos** administradores | Unos US$5 al mes con impuestos (una búsqueda cada dos semanas). Prepago, con tope mensual |
 | **Correo institucional compartido** (por ejemplo `fondos@misionhuascaran.org.pe`) | Correo de registro y de recuperación de las dos cuentas anteriores; recibe los avisos de falla | MH (Microsoft 365) | Incluido en Microsoft 365 |
 
 **Regla de oro:** ninguna cuenta depende de una sola persona. Cada una tiene dos dueños y un correo de
@@ -27,7 +27,7 @@ recuperación institucional, que no se va cuando una persona deja MH.
 | 6 | En el repositorio transferido: activar Pages (Source: GitHub Actions) y revisar que Actions esté activo | Responsable | Settings › Pages y pestaña Actions |
 | 7 | Actualizar `url_web` en `motor/parametros.toml` a la nueva dirección y correr «Run workflow» | Responsable (o Claude) | GitHub |
 | 8 | Actualizar la dirección del feed en el flujo de Power Automate y en las Listas | Responsable | Power Automate |
-| 9 | (Búsqueda abierta) Crear la organización de MH en la plataforma de Claude, con dos administradores. Cargar saldo prepago, dejar **apagada la recarga automática** (auto-reload) y fijar un **tope de gasto mensual** de US$15. Crear una clave llamada `radar-mh-github` | Responsable | platform.claude.com › Spending |
+| 9 | (Búsqueda abierta) Crear la organización de MH en la plataforma de Claude, con dos administradores. Cargar saldo prepago, dejar **apagada la recarga automática** (auto-reload) y fijar un **tope de gasto mensual** de US$10. Crear una clave llamada `radar-mh-github` | Responsable | platform.claude.com › Spending |
 | 10 | Guardar la clave **solo** como secreto del repositorio `ANTHROPIC_API_KEY` y no copiarla en ningún otro lugar | Responsable | Settings › Secrets and variables › Actions |
 | 11 | Retirar a 180DC como colaborador y firmar el acta de traspaso | Responsable y 180DC | Settings › Collaborators |
 
