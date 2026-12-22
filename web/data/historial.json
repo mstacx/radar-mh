@@ -35064,5 +35064,65 @@
   "palabras": [],
   "primera_vez": "2026-12-22",
   "ultima_vez": "2026-12-22"
+ },
+ "https://proactivo.com.pe/sierra-sun-group-sin-reservas-no-hay-financiamiento-minero/": {
+  "fuente": "ProActivo (RSE Perú)",
+  "tipo_fuente": "Señales corporativas Perú",
+  "entidad": null,
+  "titulo": "Sierra Sun Group: sin reservas probadas no hay financiamiento minero (Exclusivo)",
+  "url": "https://proactivo.com.pe/sierra-sun-group-sin-reservas-no-hay-financiamiento-minero/",
+  "resumen": "La sostenibilidad ambiental, el cuidado comunitario y las certificaciones internacionales son indispensables en la minería actual, pero por sí solos no aseguran el acceso a capital. Así lo afirmó Graham Speirs, fundador y gerente general de Sierra Sun Group, durante el desayuno empresarial Minería 2027: Visión estratégica, inversión y futuro, organizado por la Cámara de Comercio Peruano-Chilena.",
+  "publicado": "2026-12-22",
+  "deadline": null,
+  "areas": [],
+  "en_ancash": false,
+  "clase": "Señal",
+  "tipo_senal": "Inversión social empresarial",
+  "por_que": "Empresa con programas de impacto social: posible aliado corporativo o modelo de intervención a replicar.",
+  "siguiente_paso": "Evaluar como prospecto en el CRM",
+  "score": 30,
+  "nivel": "Baja",
+  "detalle": {
+   "Area": 0,
+   "Geo": 30,
+   "Contexto": 0,
+   "Elegibilidad": 0,
+   "Negativa": 0
+  },
+  "palabras": [
+   "peru"
+  ],
+  "primera_vez": "2026-12-22",
+  "ultima_vez": "2026-12-22"
+ },
+ "https://proactivo.com.pe/iimp-rescata-la-historia-de-seis-referentes-de-la-mineria-peruana/": {
+  "fuente": "ProActivo (RSE Perú)",
+  "tipo_fuente": "Señales corporativas Perú",
+  "entidad": null,
+  "titulo": "IIMP presenta el segundo volumen de «Pioneros de la minería moderna en el Perú»",
+  "url": "https://proactivo.com.pe/iimp-rescata-la-historia-de-seis-referentes-de-la-mineria-peruana/",
+  "resumen": "El Instituto de Ingenieros de Minas del Perú (IIMP) presenta el segundo volumen del libro «Pioneros de la minería moderna en el Perú», una publicación del escritor Mario Sifuentes Briceño que recupera las historias, desafíos y aportes de quienes sentaron las bases para la consolidación de la industria minera nacional.",
+  "publicado": "2026-12-22",
+  "deadline": null,
+  "areas": [],
+  "en_ancash": false,
+  "clase": "Señal",
+  "tipo_senal": "Inversión social empresarial",
+  "por_que": "Empresa con programas de impacto social: posible aliado corporativo o modelo de intervención a replicar.",
+  "siguiente_paso": "Evaluar como prospecto en el CRM",
+  "score": 30,
+  "nivel": "Baja",
+  "detalle": {
+   "Area": 0,
+   "Geo": 30,
+   "Contexto": 0,
+   "Elegibilidad": 0,
+   "Negativa": 0
+  },
+  "palabras": [
+   "peru"
+  ],
+  "primera_vez": "2026-12-22",
+  "ultima_vez": "2026-12-22"
  }
 }
